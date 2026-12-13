@@ -7,6 +7,8 @@ Prueba de concepto desarrollada como Proyecto de Ingeniería Biomédica (CBM621)
 > **Privacidad.** Este repositorio contiene solo código, parámetros del modelo y documentación. No incluye la base de datos del EMP, la base local `cdss_ecnt.db` ni planillas con datos de pacientes. Para usar el sistema, cada establecimiento carga su propia base en el computador donde se instala.
 
 > El riesgo que entrega el sistema es una estimación estadística y las indicaciones son una propuesta en validación clínica: no reemplazan el juicio profesional.
+>
+>  **Código:** la versión final del software está en la carpeta [`Codigo/CDSS_completo`](Codigo/CDSS_completo). Las figuras de esta guía están en `docs/img`.
 
 ## Contenido
 
