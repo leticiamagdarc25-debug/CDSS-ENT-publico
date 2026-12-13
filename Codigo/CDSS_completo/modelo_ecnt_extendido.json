@@ -1,0 +1,172 @@
+{
+  "modelo": "Elastic Net ECNT Paine — extendido",
+  "fecha_entrenamiento": "2026-10-25",
+  "datos": {
+    "n_train": 8040,
+    "n_test": 3447,
+    "prevalencia_train": 0.16144278606965173
+  },
+  "hiperparametros": {
+    "C": 0.1519911082952933,
+    "lambda": 6.5793322465756825,
+    "l1_ratio": 0.2,
+    "balanceo": false,
+    "semilla": 2026
+  },
+  "metricas_test": {
+    "auc": 0.8054941035065409,
+    "auc_ic95": [
+      0.7866442358803225,
+      0.8247123526057356
+    ],
+    "auc_train": 0.8135072143941413,
+    "brier": 0.11174357383870119,
+    "pendiente_calibracion": 0.9863168506769394,
+    "auc_score_paine": 0.7214193017775333
+  },
+  "intercepto": -2.5573796109526254,
+  "cortes_semaforo": {
+    "moderado_desde": 0.1,
+    "alto_desde": 0.3
+  },
+  "numericas": {
+    "edad": {
+      "nombre": "Edad",
+      "media": 39.69116915422885,
+      "desv": 11.879516281852128,
+      "beta": 0.6519883900101311
+    },
+    "pas": {
+      "nombre": "PAS (mmHg)",
+      "media": 117.4707711442786,
+      "desv": 14.802250111404023,
+      "beta": 0.4496914938978701
+    },
+    "pad": {
+      "nombre": "PAD (mmHg)",
+      "media": 71.51977611940299,
+      "desv": 11.420255939383397,
+      "beta": 0.20599604605585017
+    },
+    "imc": {
+      "nombre": "IMC (kg/m²)",
+      "media": 28.692653257279726,
+      "desv": 5.275883575840528,
+      "beta": 0.22146715360104147
+    },
+    "cintura": {
+      "nombre": "Cintura (cm)",
+      "media": 95.78218905472637,
+      "desv": 12.71978377128082,
+      "beta": 0.16261342531436124
+    },
+    "glicemia": {
+      "nombre": "Glicemia (mg/dL)",
+      "media": 104.95646766169155,
+      "desv": 29.11085085108008,
+      "beta": 0.19555309613560656
+    },
+    "colesterol": {
+      "nombre": "Colesterol total (mg/dL)",
+      "media": 177.87400497512436,
+      "desv": 50.38330609650289,
+      "beta": 0.016863576857665697
+    },
+    "audit": {
+      "nombre": "AUDIT (puntos)",
+      "media": 1.0203980099502488,
+      "desv": 2.650979700775996,
+      "beta": -0.04345922479173136
+    }
+  },
+  "categoricas": {
+    "sexo": {
+      "nombre": "Sexo",
+      "referencia": "Hombre",
+      "betas": {
+        "Mujer": 0.5078385224433
+      }
+    },
+    "fuma": {
+      "nombre": "Fuma",
+      "referencia": "NO",
+      "betas": {
+        "SI": 0.028294236921030703
+      }
+    },
+    "salud_mental": {
+      "nombre": "Alerta salud mental",
+      "referencia": "NO",
+      "betas": {
+        "SI": 0.040065995607187814,
+        "Sin dato": -0.18892617528059064
+      }
+    },
+    "tos": {
+      "nombre": "Tos > 15 días",
+      "referencia": "NO",
+      "betas": {
+        "SI": 0.08666428538548338,
+        "Sin dato": 0.12253963163937837
+      }
+    },
+    "escolaridad": {
+      "nombre": "Escolaridad",
+      "referencia": "Media o más",
+      "betas": {
+        "Básica completa": 0.06348003914110756,
+        "Básica incompleta o menos": 0.20945447305271817,
+        "Media incompleta": 0.19362916261875315,
+        "Sin dato": -0.01913472180836986
+      }
+    },
+    "ocupacion": {
+      "nombre": "Ocupación",
+      "referencia": "Remunerado dependiente",
+      "betas": {
+        "Dueña de casa": 0.11437615823305998,
+        "Estudiante": -0.02392538701807185,
+        "Otra": -0.2245656812799035,
+        "Remunerado independiente": 0.07685928469771001,
+        "Sin ocupación / cesante": -0.09837502572027679
+      }
+    },
+    "estado_civil": {
+      "nombre": "Estado civil",
+      "referencia": "Soltero(a)",
+      "betas": {
+        "Casado(a) / conviviente": 0.10187828570486994,
+        "Desconocido": -0.4613677535065958,
+        "Separado/divorciado/viudo": -0.11492289194424726
+      }
+    },
+    "prevision": {
+      "nombre": "Previsión",
+      "referencia": "Fonasa D / Isapre / otra",
+      "betas": {
+        "Fonasa A": 0.014961828042766268,
+        "Fonasa B": 0.05911522795006339,
+        "Fonasa C": 0.0656981254884719
+      }
+    },
+    "nacionalidad": {
+      "nombre": "Nacionalidad",
+      "referencia": "Chilena",
+      "betas": {
+        "Extranjera": 0.005962796784761485
+      }
+    },
+    "establecimiento": {
+      "nombre": "Establecimiento",
+      "referencia": "CESFAM R. Moya",
+      "betas": {
+        "CESFAM M. Á. Solar": 0.2197264079644541,
+        "PSR Pintué": 0.41492115255495293,
+        "PSR Rangue / otra": 0.06171435708800075,
+        "Posta Abrantes": 0.26012196928310505,
+        "Posta Chada": 0.0,
+        "Posta Huelquén": -0.28334100375933724
+      }
+    }
+  }
+}

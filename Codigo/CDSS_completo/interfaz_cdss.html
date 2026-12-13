@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de Apoyo a la Decisión Clínica · APS</title>
+<style>
+:root{
+  --bg:#f4f6f5;--panel:#ffffff;--fg:#17201d;--muted:#5b6762;--line:#d9dfdc;--accent:#1f6f8b;--accent-fg:#fff;
+  --leve:#1f8a5b;--leve-bg:#e3f4ea;--mod:#a86a00;--mod-bg:#fdf2d9;--alto:#b8322a;--alto-bg:#fbe5e2;
+  --chip:#eef2f1;--input:#fbfcfc;--warn-bg:#fdf1e7;--warn:#a5481b;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111614;--panel:#1a201e;--fg:#e5ebe8;--muted:#9aaba4;--line:#2e3835;--accent:#6cb6d1;--accent-fg:#0d1a1f;
+  --leve:#5fd39a;--leve-bg:#16302a;--mod:#f0b54a;--mod-bg:#33280f;--alto:#f08377;--alto-bg:#3a1d1a;
+  --chip:#242c29;--input:#151b19;--warn-bg:#33231a;--warn:#f0a77d;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111614;--panel:#1a201e;--fg:#e5ebe8;--muted:#9aaba4;--line:#2e3835;--accent:#6cb6d1;--accent-fg:#0d1a1f;
+  --leve:#5fd39a;--leve-bg:#16302a;--mod:#f0b54a;--mod-bg:#33280f;--alto:#f08377;--alto-bg:#3a1d1a;
+  --chip:#242c29;--input:#151b19;--warn-bg:#33231a;--warn:#f0a77d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans)}
+header{padding:22px 16px 0;max-width:1200px;margin:0 auto;text-align:center;position:relative}
+.logo{position:absolute;right:16px;top:16px;height:58px;width:auto}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo{filter:brightness(0) invert(1)}}
+:root[data-theme="dark"] .logo{filter:brightness(0) invert(1)}
+@media (max-width:860px){.logo{position:static;display:block;margin:0 auto 8px;height:52px}}
+.sugerencias{position:absolute;top:100%;left:0;right:0;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-top:2px;max-height:260px;overflow:auto;min-width:220px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.sugerencias div{padding:6px 10px;cursor:pointer;font-family:var(--mono);font-size:.85rem}
+.sugerencias div:hover,.sugerencias div.activo{background:var(--chip)}
+header h1{font-size:1.5rem;margin:0;text-wrap:balance}
+header p{margin:6px auto 0;color:var(--muted);font-size:.92rem;max-width:760px;text-wrap:balance}
+.estado{display:inline-block;margin-top:6px;font-size:.78rem;padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--muted)}
+nav{max-width:1200px;margin:12px auto 0;padding:0 16px;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--muted);font:inherit;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent}
+nav button[aria-selected="true"]{color:var(--fg);border-color:var(--accent);font-weight:600}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.vista{display:none}.vista.activa{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.resultado{position:sticky;top:12px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0 4px}
+fieldset:first-of-type{border-top:0;padding-top:0}
+legend{font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);padding:0}
+.campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;margin-top:8px}
+label{display:grid;gap:3px;font-size:.82rem;color:var(--muted)}
+label b{color:var(--fg);font-weight:500}
+input,select{font:inherit;color:var(--fg);background:var(--input);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%;min-width:0}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+input.fuera{border-color:var(--alto);background:var(--alto-bg)}
+.req::after{content:" *";color:var(--alto)}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
+.checks label{display:flex;align-items:center;gap:6px;color:var(--fg);font-size:.88rem}
+.checks input{width:auto}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{font:inherit;border-radius:6px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+.btn.primario{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+a.btn{text-decoration:none;display:inline-block}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.vacio{color:var(--muted);text-align:center;padding:30px 10px}
+.riesgo{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.riesgo .pct{font:700 2.6rem/1 var(--sans);font-variant-numeric:tabular-nums}
+.badge{font-weight:700;padding:4px 12px;border-radius:99px;font-size:.95rem}
+.Leve{color:var(--leve);background:var(--leve-bg)}.Moderado{color:var(--mod);background:var(--mod-bg)}.Alto{color:var(--alto);background:var(--alto-bg)}
+.sub{color:var(--muted);font-size:.8rem;margin-top:4px}
+.escala{position:relative;height:12px;border-radius:6px;margin:16px 0 22px;
+  background:linear-gradient(90deg,var(--leve) 0 10%,var(--mod) 10% 30%,var(--alto) 30% 100%);opacity:.85}
+.escala .marca{position:absolute;top:-5px;width:4px;height:22px;background:var(--fg);border-radius:2px;transform:translateX(-2px)}
+.escala .corte{position:absolute;top:15px;font-size:.7rem;color:var(--muted);transform:translateX(-50%)}
+h3{font-size:.9rem;margin:16px 0 8px}
+.aporte{display:grid;grid-template-columns:minmax(0,9.5rem) 1fr 3.4rem;gap:8px;align-items:center;font-size:.8rem;margin:3px 0}
+.aporte .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aporte .barra{height:8px;background:var(--chip);border-radius:4px;position:relative}
+.aporte .barra i{position:absolute;top:0;bottom:0;border-radius:4px}
+.aporte .v{font-family:var(--mono);text-align:right}
+ol.ind{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ol.ind li{border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:grid;gap:3px}
+ol.ind li.alerta{border-color:var(--alto);background:var(--alto-bg)}
+.chip{display:inline-block;font-size:.7rem;padding:1px 8px;border-radius:99px;background:var(--chip);color:var(--muted);margin-right:6px}
+.motivo{font-size:.74rem;color:var(--muted)}
+.aviso{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:8px 10px;font-size:.85rem;margin-top:10px}
+.ok{background:var(--leve-bg);color:var(--leve);border-radius:6px;padding:8px 10px;font-size:.85rem;margin-top:10px}
+.tabla{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.76rem}
+td.num{font-family:var(--mono);text-align:right}
+.buscador{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.buscador label{flex:1 1 150px}
+.cabecera{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:start}
+.cabecera h2{margin:0;font-size:1.2rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.kpi{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.kpi span{display:block;font-size:.72rem;color:var(--muted)}.kpi b{font-size:1.05rem;font-variant-numeric:tabular-nums}
+.kpi.alterado{border-color:var(--alto)}.kpi.alterado b{color:var(--alto)}
+.evol svg{width:100%;height:auto;display:block}
+.segmento{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.segmento button{font:inherit;font-size:.8rem;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:99px;padding:3px 10px;cursor:pointer}
+.segmento button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--chip)}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:22px;text-align:center;color:var(--muted)}
+.drop.encima{border-color:var(--accent);background:var(--chip)}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:g 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes g{to{transform:rotate(360deg)}}
+.kpi small{display:block;font-size:.72rem;color:var(--muted);margin-top:4px;line-height:1.35}
+.kpi.Alto{border-left:4px solid var(--alto)}.kpi.Moderado{border-left:4px solid var(--mod)}.kpi.Leve{border-left:4px solid var(--leve)}.kpi.NoCalc{border-left:4px solid var(--muted)}
+.opcion{display:flex;gap:8px;align-items:flex-start;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;flex:1 1 280px}
+.opcion input{width:auto;margin-top:3px}.opcion span{display:block;font-size:.78rem;color:var(--muted)}
+.graficos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:16px;margin-top:16px}
+.filtros-dash{display:flex;flex-wrap:wrap;gap:14px 26px;margin:6px 0 4px}.filtros-dash .et{display:block;font-size:.78rem;color:var(--muted);font-weight:600;margin-bottom:2px}
+.leyenda{display:flex;flex-wrap:wrap;gap:4px 6px;margin-bottom:6px}
+.leyenda button{font:inherit;font-size:.76rem;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:99px;padding:2px 9px;cursor:pointer}
+.leyenda button i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.leyenda button[aria-pressed="false"]{opacity:.4;text-decoration:line-through}
+@media (max-width:860px){.graficos{grid-template-columns:1fr}}
+.graficos svg{width:100%;height:auto;display:block}
+/* conversación y plan acordado (matriz v4) */
+.conv{margin-top:16px}
+.considere{border-left:4px solid var(--accent);background:var(--chip);border-radius:6px;padding:10px 14px;margin:8px 0 14px}
+.considere h3{margin:0 0 4px}.considere ul{margin:0;padding-left:18px}.considere li{margin:3px 0}
+.considere li.dinamico{color:var(--warn)}
+.tarjetas{display:grid;gap:12px}
+.tarjeta{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:8px}
+.tarjeta.alerta{border-color:var(--alto);background:var(--alto-bg)}
+.tarjeta .cab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.tarjeta .paso{display:grid;grid-template-columns:5.8rem 1fr;gap:8px;align-items:start}
+.tarjeta .paso>b{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);padding-top:2px}
+.tarjeta .paso.pregunta>span{font-style:italic}
+.opciones{display:grid;gap:6px}
+.opciones label{display:flex;gap:8px;align-items:flex-start;color:var(--fg);font-size:.9rem;border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;background:var(--panel)}
+.opciones label:has(input:checked){border-color:var(--accent);outline:1px solid var(--accent)}
+.opciones input{width:auto;margin-top:4px}
+.opciones .nivel{font-size:.7rem;color:var(--muted);white-space:nowrap;margin-left:auto;padding-left:8px}
+textarea{font:inherit;color:var(--fg);background:var(--input);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%;min-height:52px;resize:vertical}
+.extra{font-size:.85rem;display:grid;gap:2px}.extra span{color:var(--muted)}
+.plan{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
+.plan .campos{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.rango{display:flex;align-items:center;gap:10px}.rango input{flex:1}.rango output{font:700 1.2rem var(--sans);min-width:2ch;text-align:right}
+details.anterior{border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-top:6px}
+details.anterior summary{cursor:pointer;font-size:.88rem}
+.oculto{display:none}
+.ayuda{color:var(--muted);font-weight:400;font-size:.84rem}
+/* calendario de auditoría */
+.auditoria{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start;margin-top:10px}
+@media (max-width:760px){.auditoria{grid-template-columns:1fr}}
+.cal{border:1px solid var(--line);border-radius:8px;padding:10px}
+.cal-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;text-transform:capitalize}
+.cal-cab .btn{padding:2px 10px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal-sem{font-size:.72rem;color:var(--muted);padding:2px 0}
+.cal-dia{font:inherit;font-size:.82rem;aspect-ratio:1;border:1px solid transparent;border-radius:50%;background:none;color:var(--fg);cursor:pointer;padding:0}
+.cal-dia:hover:not(:disabled){background:var(--chip)}
+.cal-dia:disabled{color:var(--line);cursor:default}
+.cal-dia.usado{background:var(--leve);color:#fff;font-weight:600}
+.cal-dia.usado:hover{background:var(--leve);filter:brightness(1.1)}
+.cal-dia.sel{outline:2px solid var(--accent);outline-offset:1px}
+.cal-dia.hoy{font-weight:700;border-color:var(--accent)}
+.punto-verde{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--leve);vertical-align:-1px}
+#portada{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;text-align:center}
+#portada.oculta{display:none}
+.logo-portada{position:absolute;top:24px;right:28px;height:84px;width:auto}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo-portada{filter:brightness(0) invert(1)}}
+:root[data-theme="dark"] .logo-portada{filter:brightness(0) invert(1)}
+.portada-centro{max-width:760px}
+.portada-centro h1{font-size:clamp(1.7rem,4vw,2.6rem);line-height:1.2;margin:0;text-wrap:balance;color:var(--fg)}
+.portada-centro p{color:var(--muted);font-size:1.05rem;margin:14px auto 30px;text-wrap:balance}
+.portada-centro .btn{font-size:1.1rem;padding:12px 46px;border-radius:8px}
+.portada-pie{position:absolute;bottom:20px;left:16px;right:16px;color:var(--muted);font-size:.8rem}
+@media (max-width:600px){.logo-portada{height:56px;top:14px;right:14px}}
+footer{max-width:1200px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:.75rem}
+</style>
+</head>
+<body>
+<div id="portada" role="dialog" aria-label="Portada">
+  <img class="logo-portada" id="logo-portada" alt="Universidad de Valparaíso">
+  <div class="portada-centro">
+    <h1>Sistema de Apoyo a la Decisión Clínica en Atención Primaria</h1>
+    <p>Estimación del riesgo de enfermedades crónicas no transmisibles e indicaciones preventivas no farmacológicas</p>
+    <button class="btn primario" id="b-inicio">Inicio</button>
+  </div>
+  <div class="portada-pie">Proyecto de Titulación · Leticia Rivera C. · Ingeniería Civil Biomédica · Universidad de Valparaíso</div>
+</div>
+<header>
+  <img class="logo" alt="Universidad de Valparaíso" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVoAAACiCAYAAAAA5wW2AAAryElEQVR42u2deZQV5bXof7RNA6sljBcVRC6ioixEFAlxAh9xvN5oHJ8DRr3GIepzCDHGqKiJJlFiNMY4RI0ax4tT1HAVNVzicJGrOCABHJCHoEECAuH2Y2qb98fetU5RXfXVcOqMvX9rndV9qr5T41e79re/PXQaMG4CVUQD0Kb/bwtsAFYBI4AxwGtAM7Ar8DSwD9AfeAFYDvTR36/SbTQCrRiGYVRYsJWbPvp3e+A9YDPwn0BX4Cv9PhKYD3wJHAKcCPwOmAe8CTwIfAt4CXgA6Af8BlgBPKrrNgN/1H2dr8svBnrYbTcMo5x0KrFG2wCMBiYAF/iWtwDbAP/wCfvngCbgUP0+EbhJ/98F+DCw7QeA0/T/AcBn+v9Y4BX9/xTd5n2+3w0A7gEO1+8/B6YCy4CF1iUMw6h2jXYHHfLjG7r/OiBk0eH//wCDgGt02beAv/jarPH9f3LIvgbp3ymqrQLM0O8A01RwekL2M2B3/Xu4bzuXq0ni8sD2hwDdrYsYhlFpQdsEDAWu06H6YuBvwP/VIf9G4Bv6WRLy+yXAUuBs/f4z1WRRrfNcn0a7O3AksIdqyecBpwKXqBaLmhU8QX828Ib+f6+2ez/kGJYDo4Dv6gvge3ouH6vG/VfgdDV1GIZhlF3QdgFuAK4I0TanqcD6pQ77dwB2VMHm5x7gLBWeqLngZd/2O6sJYK6aF+Yhk13zgYeAz4GeahI4Sn+3vwp9VFgP9Wm6Hgv1N9sgE2YvqJZ9e6DdMNWKj7DuYhhGFvKw0TYBAxE77DWOdotUy3wZmbx6AxgcaOO3rw5Q80FLoM3JyGRYZwoeCh59gK8Bn+j3U4CHA21mAsepgL4YuNlxzG8CtwHTVfMO0gPxjFhvXckwjGI02qGqPW72fX4PnKPD9I2qHV4LdFJB992Q7QxGvAQ2qwY8TLXJFb42ryATXDupIGwJ2c4P9LiHhqxbqQL9FNVgHw6YKQaqyeFPehxhQvYV4Jt6Ll8H/qBCthk4HvF++H/6+9XAOsS2PNi6k2EYaTXavVWTSzoh9IS2f1GFnadtHqbmgGERWu5JKlD/E+gLHIP4yEZpzxv0/7sp2HbD+LtubzZiYx2pmnAYtwG3Ah/5NOMjEA+I/ShMvMXxmp7PUutahmEk0WhHqbaWlOMQ++bHFPxhP1Ct90igNzKhdWdAy30DmaS6FdjOIWRBghY8zoo5nm2AfRG3rfcDQrYFmRzbUds9p2YPT2NfgbiPnZxCyH4GfKpmEcMwjEQabVCTbFbtdpQKvIFIZFbaIfMG4A7EO2FPJBjBozeFqK4wHleB7rEHMMfR/lpgkv6/DAlg+EiP+7iUx70EeFWP+3XVlFsQO7JFnxmGUbSgTUIPYGdkEmt7ZGLr8BSmhzsR16p+iLtYdwr22wbEFnxxyO8mA9187QboEP4WFdxvpHgZvKKmjw9VO11Eey8JwzCMVDQik0pTgU2qnXl/W1TQtakWulJNCS2+vytUAHomhjX6masmgIt0e70p+LduCxysw/Jm37F8qn9XA3up5pyES0OWTVUtc7lq437eROzJb+uxrVJt17sejYhHQwNiq+2DuI81Iu5mPVSw99ZlvfU8mpEw4r6Bdj3UTPG4dTfD6LiCdk8kCqrS/FH/bkQm4i7G7XoVxTDES8LjkYAwHk3BZ7dcTDJBaxgdlwZk4qoaCLpy3YJMViVlKuKSNT+wfHGVvNAMw+jAGu2alL/ZgNgu1+qQezXi8/qRCstNOmz3/m/TjzfMHobYcvshEVyeDbevz3zgsUiF51LE9hrFkYjnQBh+E8Q8ZBJrpf6/UM0em3R9ZzUBNOqwv4v+30+Pr7/+7afrt1ezQpKXgGEYHVjQzkACBBpU6KxVwdhC+8grF0NUAA0BxuvwfKgKrySscKx7lS29E4LMdqxbGzArDHO0/VKF7wzEJ3iZCvtlGUYKDSq0vetqGEYHJY171yAkAfdgJMnLiRSX3eoBZNKsBQlSeB74VUbzxk+Aq0OW9wEWqPD08iccQCEJTRaWIZNp81SLX4S4fm207mQYRlJBezJwJuIdMCyn/dyGeCG8pwLpCGSya0zweEJ+ewCF/AceT6lw9rNViAY+mELeA483EfvvazrsH4a4lY3N6Vxf0ZfHz1UTNwyjgxMWGbZBh/5ZheytKrQGquDsBPxYBeYKJPXgowEheyfi/bBbyPau8f3/nG7vWMS+62f7ELNIH9XEH/MtH43kQFisgn8E4m7mHesuiP/vtIzn7/kPt1j3MgwjStA+idhVb4j57Wwkh8G+SOisJ6guQjJkDUJctjarcL0mZBsnICGwnYF3dDgeFJbj9f/jkEkvj9eRCSnPPhv0px2u2utiZDKqmx5bkMv15bIZSTYzELHPHuY7p51Ug36CeHvtefqbt617GYYRJWhBvAZ+pELneR1mT0QSePdVQbI3kklrpgqfPkhGry+QWfzXKOSH9TMLyXnQWbXaL9RUAZL3dR8Ktt+BumwbfQEEWa/HcQFbRnCNZEtf2QeRCakv9dj3IHwC7Qjgzyp4v1DzRh/Exvs0kr1rOz327bT99fqCuFWX32HdyjAMP8WE4PbRYfaZPkHp4udqQgD4PoV6YB7763bOUE306xmPy5/h61J9adwcokk/rudwJeGhvUGeQCo1zMKdj8EwDCORRhtHL8Re+l8xQnYxYq/07LRemZibAhruVkgZmzN0WbO2OyzlcV2tQtabPJuspodgBq4puv09kPDYTip8XXbV41S7n2jdxjCMcgjaNUi9rkkR6x9T4fbPSImYY1WwBcvEnIYk2f6Kwqz/VAoTceORJOOHxBzPD5Hk256gHkuhdM23VOBvjYTj+vmzHtc41XC3RuyxYcEPU5Dghxus2xiGUS7TQVBgX4bYQO/yLR9DoUBikC6IC5k/RPYZCnbd5Yh99jLERjoE8Vf9MVI251rVqL22/dRUMFmXzUDssv6Kt15U17yQ41mOeD587lt2pm7HypAbhlF2jTZIG2KDvSuw/ICQttfoUP2MgJCdh2S/8jhYhSyIfRRkcuxOpPKB3xxwic9U4FVdOBApQ/OZr90KJJS3M+19cxexZTYxEJusCVnDMKpC0EbxSxWqW6s5YJBqogBH+9otVjPEofr9IsTX1sPv0+slaPnQt2yT7//9KHggPKqmCX8gw2HIBNk4Fbq99Ri/QaGUjWEYRs0IWo8WJKvWpwGB1wlx3fLKkD+gGu+dFPIDHIlMmIHYfn/qE86etrmVT6tdC+yqZofbVahuhfjRdkJc0jw+xzwIDMMoMXlWWKgkjVg5GcMwOrhGW2pMyBqGYYLWMAzDBK1hGIZhgtYwDKMWaUTSCx5IoeSMkS9NwLvAnIy//wESOLEx8IJciPgMu8qh90I8OQYH7m0j4vf8UIWvzc5IFF9L4HotRLKzGZVjKJKYqTXQbz5CcpHkISsGI0mk8G2vEUlSNYPamXtpQkL48R1zg/brV4BVnQaMm3APyZLCGNlpQ1zMsrDZse5AJPQ4ipFI+skwVgD/VOHr8ickA1oYW9mLv6K8QfvE/B5dyKeiyB8Jz/AHEpy0tEauVViBAY+TgMcasAqt5aBUJpq2ItZXQx2zDdY1qlo56Mj7T8NXlRIAhmEYhglawzAME7SGYVSnbDC5kRKzzxqV5GrgA7b0OuiBeGnYRFhluYhCAia/vJhHPhNhJmgNo0zMpVDeyKguZlFI5mSYoDUqzCFIxWGQxO8vsmXy9HqhH5KCc1v9vhapllzKc21Gcjov1ZdSkuH+IL0f/fT5Xo74cFcqr/JIxE2su45cXk14LmnpilRAGUahuOsG3edMxP+3mFFSL6RaSz/d5kK9/4l8fdMI2oWYbSbIOrbMlVtPHAX8ji1dsLohJX3OR8oM/Tnit3OQYptrY/bxL7oPfA9BNyTI4geBtk1Ivba9Q4azM5EqxGFD2oOQWnXB3yxFKnJsjBF0V1FIQB/FLUiRz5aE1/Z7SO5l/7Vt1XPwtMjfAWf5BEbXGCFzE1Lq3sVE3UcS4XA6EtTyVeDePA2cm0BoHYbU2AujBckF3ZJDPz0ImJZQNj2hx74yxfabgIeRmoFhHJlE8+80YNyE+5HaXbFtTa6Gsjlhu04l2P5Y1RCiGAG8F7FuCbCD47d/dbxETqBQk81F35hO/SRwTMS6YMBCA25/xV0Re2+a69cNKVkfxvnAbSnv1UlIzuSs9/RWFf5fAD0T9p/9gNdSHmeSYID/RiLDwogLWDgKCUaIY56jjw1IMFp4Gyk/lZaDgZcTCtkkvt6T9b5F9gnTUI0so50pCbfxYY7H0wbMdqwfkmGbUUL2FxmELEhFj28VcY7LVQvsmWJY/lqG/SxJMJrNGv7aK6GQpcjR4B8yClmAl/Q443g24fYuTWLTMYwowVYsvREvgry4z7FuVMiyfo72UyOW75bAVBD3cHbP+Nsj1CSThAaiw6tzEQ4ZOa8MfXMwUoW7GH4Ws74fhdJaRWOC1ogiLxeeg3I8phcc686KEJpR3B2x/JUcjvPyjL/bJ0XbETHr76VQ1DSLoMnKdWXom/fErD8XMW9dH9PGxXfyPGATtEYUTTHrbwL2Jd49q2eOx7TYsW5gyLIBjvZvRjwPfR2/ORCxlXYCdimBoE2DKxFUJ+C7wPE6qohi+5yPqUeCPjMMmUAqhvEx534X8DgyQXmCo20fx7pjYo5hXzVdJDKP1aKg3R6ZBWzCqBSTEK+AmcjM9Lll2m8rknUs6cvhWEfbZSHLtnW0f54tM6V9pNchq9BJQ9iETFTWqwcD31chNtkwxuR8f4Y71s3UPjMfeI7oibY4XN4XPwlZNt3RPupF3Bgzuuim5/Mukk6yLgXtacDJyCyzURnuCnyfWsZ9T3as65tQK5lOuA3a9fCHeXe4huYjizzPFTr0nQh8O+KlE8YJCY+dGO09Cy7tOTi5+FbGfXzNsS7MP3cnR/vuDkEaRQvtJ1FjJ05rMWDhKv37fcTXzyg/wWTj5Uy5+FbM0P6RBEpE1KSaaxb8s4iHLopBRZzjTsQHGNwC/DpkeRfEa+JHvmWPqXISZF4ZNdrFEaOKbVPuYzVwu2qj6wJCc1bIqOINx7a6ZDjHxyJeuBfUk0Y72HdxTsOoFsoZ++5yDvfbLfs72r0bsbxXSlNDSwZtKY59SRbF5XKxuwz42GdKeY6Cbdn/eTXne7NXjIYe5M2Mfe181fJP8n3+FfjUJ9euUKGcRf71TfnCiL1ftSZogxMA40zGVYXwLGcCmJaED7rrYYnS5Do7fjMNCTTwf1aU4PySCp9luCdihiC23ZFlvDcDU/anD0twDD9DAluK8X5wadlh9vJYn+NqNR2MUI1gndpLuukJXhHS+b+pWu4/9IFvRqJeFpmsLIpqnmx8DDgxZHlP7dOtRE/0rHW8GLrmeIxdMv4uTaDAOOBvMW3e0VHA2DKMPFyjiH+ELFuaY1+9Abg4p+25bLTrs2ywWgXtZYTblMI6c1hkzLm0n7Ax6ocHIwStN2RfBRwesX5ymY6xHKPFZSpA43x/x6iisjulSeji0Zxy1JOHbT9puG9ecjEsDHxTrZoOzkQcrrNwKdHO6EZ94Apc8CLEotxuZpTpGLuUaT+vEu6VEMb7SCKfaqHYa/TbEgjZOLZK+BKpCUG7HnG4TutrNwj4JZY0ut5x3V+vqm6U+9+cMh1jOXO5PoNMoiVhKsXlY3CRVkPdVMS+fkCybGXdcj7HTOalap8Mewu335zHQmQi49M6EyjF3p+mIrZd7Vn0o4bLw2N+tybj/g4kfOY+6vNyma/HTNyTUX6eRTx48qY1pVkha5rEXrhNQBsQe/2vMmrNaV8YG0v9IJeDtQnMCKeSPdtQrWpu4J4lB3f4a1znqPbIu4cilh9EdCavx4p4YHrWQH9ZqkI+SUavT8h/jubzlH016zW9xrFurmqda4qQcW0pzyP2WamFgIUG3HHdIK4c3+yAQ+g4Z2+XA/6KGj93VzTaIRHLnyjiAese8YAdhEREtfn6awsSsru+hOffFKKttem+D8CdmN3jaCQnQF4sJjp0NUzWfJVxPxc61o3O4TyWp5SZscK8FgRt/4ihgb+TjdeT7Wi22Tin+L1iHopaxvWiiMoD8HrMNr90rAvLXdDPIfAHUVpT1vOEJ1fxEqZPR+yT/3CMfKaQb0J/l+N+t5w0WpfMCguPzWI6WJ5So40bWdaE6SCYsGRHHRqMDSzfuQNqtGfErHdNenxQ4+e+EVgQsS4qj+iymG26Su8MznB8pWR8AkG0nvKagN5L+aLKMinnciELs9tnyVDmUtjGRLxwa17QekEKk/Xt6wUivKpDNi8z0WXUJ7Nibnqj4966kny8WQfX5g8p2iaZ4XZFKh2R8gH7ssTnHvWSCUvf+FqZZMCqlEP6vLOHDcrJlOAqXxOWX/mEWhe0jcjs7cHADyNu7A4qZNdQn/l1f5xAgOytWn6j/h1BvP0rznSwsQauzVMp2n4vQRtX7P+utK+xNqmC1++RiOXHpxQ2eZrbXH3qpoBScHLGfbhGHcNC5NvtGUdLLtPUiQEN+4pi7B3VQJsK2ThurGPzQJIZ5CzaaZw/aS3k+01jZ55W5EPs7e8kHSKfQrQtuBxMITz/6iQ9jyn6/FxBtJ0y7zmNjxIoBc+r1j2kCJngYiXig99K8ppfYXgVc8N4FPHjXYu4/cVS7RqgBR7I2zXvfK+n1Mm1TTOrvyxhu7hh4KNIUhqXFnNBGc7dZWOfrC+FJbiTsp9SguN6Pmb94UUIWQ+Xu2dvHek8W+Q+4sxSo5IK2VoQtOWiAbeRvdKcmuO2ZjiGnbXInQnabCC5n3Ue7k7lyrMxMQetOG9+WIbz/nFO23EJ/Jl5CxhDhslP4i7mV0lWUVxpZr+28b8Stu1Shj62VQ7bfyFBmytTbnObIo5nV8oXPPMr4oMwougbM6rJajqam/DlRxHHvhx30EKQKK0+rrbbN0zQ5sseiEvQmVV8jPOBrcmeFGUU6RKKTE/Rb1wPpSucMY9Ulkls2DMyPMhfI32I6HaU323uJODsFO0fQbx3ViYQmFHEmZ2+R3wI8kSk3lwUcS+ra5EJtiQvvgci1g3CnbtgFuHeJn6W4PZF3gTQacC4CfeTrFpBJ+qXRynMJKY9z80J2+V5/bZFbInnODTd5arB3kJ0RYE4Lb+vT6h6f1tUw24LCN5+iFP6V4EHcgXRttRmxL8yuK0W0uUk6KOC8asQjXmdHkNWLXNnpGzS4bR3H3pHr+0tpEtWE3a8WyHBBSszHmcDcJj2i10oRGjNQgIJnkJs/Unt2l1pH1DQoNdzVYprd4VPvnyGJMC5AQnmaNJ+09l3Lbx7tpxk8wgjdR/H+ZYtRCYK/XbWcUj5m2V6nVuQ+Y9FCfbTjJQHGq/P2zq9rtf7XijbRigcK4EWE7TtheVo0hWOq4SgjXrQvBu9HsMwqoZSmw4aa8A8cUDg+wU1ei/bVMCakDWMKqOUfrRdkVnNc3Fn9SkX/6L2mjWq+TXrECBYKvg0xM7m2edWIzkF1iL2rVbrNoZhVIugPRSJZZ5KdZSV6Ucy4zlIgbcgdxOdms8wDKMipoOr9e9vquRc70e8C7JwETKzawEUhmFUjUbbDOyp/3f2Db0rzRxktvdD4nO5euxEgrrthmEY5dZog+nPLqyic16L+DvGJZtYrC8JE7KGYVRMo21AXKF6BJb1RPxS/VyH+NCtpJCCrBEpvTGnQuf+DO7ibi9iE1+GYVRY0LYBxyLlvZNwX8iyW4FLqIztc3LM+rNIF3FjGIZREtPBj4gv+RvFJGSSqa1C5z0isCzMRLCbdRHDMCotaNuAOwjP6u5id+CnFTzvYC2t/ZFJrwFsmV39DOsihmFUWtB6fISEmMal31ug7eZW+Ly96K/H9Hi8on2fI4EW3vpLscQ7hmFUiaD1eDhm/ZNVcs7zkKw8J0W0+a1q3bcQXr3TMAwjMXknlfmE+Gqh9ZacplqSyhiGUaXkGbDQECJk36R9YbgmaqPwn2EY1UMftiwj76XmnEnO1RCq3XSwX+D7N4Gv0z5f6hHWZ0rGr1XDDn5eqsCx7BdxLJuBj5FowTjGObbxAqW1nzfodQvb98nW1crOCsQ06X0eRHKXdK+Fg8+zo3r1i15DIqq8DP3zddjsZTn/RYXOtakDdMaoCLyDqqxvDUGSKMfhKkFzKKV1DWxwXDcTtOUlqhDmWCSwqMMI2gYka/kZSH7XsIiq04FjEI+DchdCHA7MproLMNYbr8es3yfDKMnPjAqeW4vd3rIxGIksDTIaeLVWTiIvQdsGfAfJkOXiaSSabF2Zz/N8FbYjrd+WjThtM4lW6PL4sJSVHYOwaic7kq4KSl2ZDvJ8CPPGq4L5C+u3ZeUBx7qBMb+NM/W8aZe37pkA9A4s24Z8inp2CEFbSpoRb4omJPjAr8XujxjPuwbaGKXhuZj1Lq+X4TG/nWOXt67pjkx4+dkaKdpYc9SjoD0dKfG7ATFRvBNY/w9d7rUZa326ZLwQs36MY93hdvk6NP2RKs7TgDuR6rg1axtvrMMb9BAy6ZZkVvsG4BXr0yUj7sEYRvSk2WjH726yS1v3fIDU+asL6lGjXYP48B4Z024Ukn2slqrGjgP+wpY+nb9GHLfzYGfgRODfEV9X73Ojvrj6Z9jmDMe6ozKum+VYNwQ4HvGB/TvwhX7+jrgaXoskFcq77/dHzFT+z3Cgl67fHsnT7L93fwO+l0Hh6Y8k13/Wd37eOX4CXKWjhaYcZcPeut2jYn43ApkYfyPk+r+K2F13SKgE9kHyXffQ6+j9jbt33VVI/xaZNPtY7/2fkMn4PhmvyWDtW4/ri8B7Pv4AHIajakveIbjVxhWEu4Z8I+ZhTUM5QnC76g0d4GjzTeDPGfd/FPDHhMcyHTgBSeKehMsJL3YZd1yu67odsCxE+DwVY44IcjZSdDPqQd8UsW4K8L8Dy+YjVZbDRk0vEx800jfBNe2hwjWNuesM3N5ALxHuL3wckptkMPA+BdfIBYSnDz0g5ehwCXCwCqwwDlGzQRiDgE8j1t1BYfLbxYPAd0kWpbq9mjGGJ2g7R1+Cn9a7RuvnuojlZ9XYeayLEbLECFkXv0khZFHNdkVCrQQVfnEvkSBxGsfyEC3qs5RCFuB3jj6Sll0jlk8gWWTeihgNdDdgNennFO7TUU8UUUEZe6qG9gnx/uffJ70JbqAK7TGOF08UXSK0/M0JhSzAqcgcTVw/3ltfCsMTbncEUgZrt44iaIOhebf6/j+zhs7j/BJu+3IKKSHTsjjh0PTzmPU7RZh1XGYDv3tgE/BekaOenUt4jQekaPszxzB+XhHHcGEKQeGxWk0bcexAcTbzNyJMJ2lcQBv0RZu1H7tkSFY3wnk+s1FdC9qj9e8ryIzlRTrk9NtbaoHbSrTdPjFD+qSCOo61uCfFhoYscwmF4HDyhByuxc1Vcq8nRgidb+Ww7d+nbH9ZwnbTczi20UX+fkKRvz82Ynmxk653dgRBuwyxAY3zvR2XITbBs/1vmyqmRwm3fUnM+nuBnyC2qSiuIdlEjitwIWxy5UBH+2cC3x+MEcq7IxFm33a0q6ZER8NTvghm+c7x8ByFWd+E/XNITB/rrcd2ZQ5CPUv/Ohex6R4X04+DNOE2MU7T58PV/05ATWP1LGhfRCYhwrgbeLsGziFOAAzUF8d2GbZ9jmPdWGSi4Gpk9tZVgHNkgn25Er7vm1KD80+euIT8CmQmeC7iWfJMjADvUeJ72VPv1VZI3o0owgRC1OhrEzKx653jC8AeMUPsYuns+39YjHZ+C7BKj+16YGpE2/EluuYnAXchE1NPOl42w0OuzQjHdr+rfetqxMPiFEfbPetd0NYDrsmdbyPl2j1NPY1W1j1GYwkm67jD0fbgBPt7x7FuCFvaeuP6ZEtCreuikGWfF6nBZWUs4naIjq7+1dE2Taa1a0OWuWyO/XM4F7893GXbDvPmeDqibTHJnlwv248D313KVVOCF57HwzGjLD+HmKCtflz+sc+HaPBJcSVrWRAj3IIkycK1Kma9/0HbPoXAdj1knyU0U0Q9aHnyQYi2nfTl6jquD0OWnZyxP7k4DZnU66vaXJKXU1jiqHtKoGm3OtYF04a2xYw4kppa1ic41y36XD1GhtUTBzjWbUzR4dJoEGkTdiS1/c1xDMd2pZAl3yUM7g98X6b77+J7iBoQt535gbbHA5MrdB/XFXGvWhEvjG6Bc2ylvbfFQcDtGe971Ohh6xit9XWVI/5jWxFyjvdX4LqfqmaVGwPmhJMDQn4BMmnrX3ZAiv20xZkOTNBWNwNKtF1XVvpROpzvlvCNvW3Cfd6ObxY2wJk+Qeuy170SIoTi0uUdgAQYbFvB+xg2IljruA+NPkHVRvx8wj5IIEPe5o9BMevX4g78aVKhdl+Jr+9xwBMR625AQvIPVE30Mf24aGBLW3QSVriuvwna+mJxgocD3BM//Whv28oDlz/i8MAwNQ9tezgSxNGvCu5LW4RpY9citzsU8UPtWaLjXlnEb48mPlglL56OWT9GlYUDkRD2OLpkOAaX+aPBbLTVSxab4YaE7bpU4HzmxjwIHq6Z7DUJhc/HSNhotQpZcE/MxT2XQ5CJ0AUlFLJZOQqJ0HqqzNc4iQlrBhIFWYzcy5JBrNEEbX2RNJqmEvd9Y4oXQRhTE7S5Q4XPkCq6J19FLN+U8f7cQXzei0rQHfgr6cK58+Qt3J4C/hfBV7gnXckwqnKZGppN0NYXK6r8+KY41u0cI2BcLjTNOsyNi3O/tYquRdpheQMSEht3jldW4Fx2Q/I8D6vw9X8SsccmIU3+giQvQdc8Rmez0da+duqnNadt30cy+31zjAAMexBOjVh3YMw+ZzrWzad9yRM/twH/R80KF5b5PkZpOmkre7yFe0JvBgWf5uvKeH59iM/DcJ5q4qeX4XieRiqpvJag7fuInfyDNGaALKMaE7TVS2sJt+0StA8C/1ai/bo6/zDcs+YfRiwfh7v+2P4Ukot3qaL7+7UU92c86iYUwUkUZtL7lPk87o1ZvxOwUP/vVqZjeh0p4PhJgrYL9F6sTbjtLik1XYD1ZjromKx2rBtYwv26AhcuRlLSRQmeqLyhrrpk+7JlBYfVFbreYRObvVII2hsdbc8g3l2pVHTHHQTS1ydky80iJOQ5iSklmMbyqwzPh0uWrjONtrpZl1IL6Jtiu2nf2BciSTb8E1rdkATYc1No0i5/wyj72lOOzh3lizo3xNzQuUL3sXPIi2JICkHrSht5f4rRSt64QnBvor0dulTHNh5J1+gPmnhL+8D12n9c5o0xei4fJTjOBsdLJ/J+1qKgbdAHtSarYaZkQcyQkRQPrx/XMGlkxPKo5NH7pBC0IJmS0qZ+fCTDi+XBlFpkKelKe7egnikEbRRhFQi6lfG8XP3toZBlpQoaCUt6749qm6/XxaVgnAj8VP9vRbxC0ryYO8cJrVrjKOC/OohG+0HK4WjSh8zV4Ur9oD6Z4TfPOARYGjNFpVyiBqcZZga+u5Sh1ogXX7lI66d8bhmPLRhuvB7YxdH+nMCL7vUU+3Ldo9m1Kmiv0jfpDtQ/rkxMh6YYuoS97V30j+m0abYVJMtIJErDc9V72i9k2eUVuo+3Jxw1QPtE2q5J0TBPi/PKeF5rU7bftsLP06IUgnluzAjFT484zb7WBG2zbyg9sQMI2icc65713fBG4mP+g293V+rCR1MIqHcyCM00D6jLtrbase60gKlgH9LXFMuL0arJ74fk2p2dQtC62CcgvMZTutyuYSx1rAt6mDxeodGvH1cKymD2O9cEYzA50e/qTaP1X6gLqX/mJDABbEbsSbuk3Pb1jnVjEQf0P+j2r8ho3oji3hRtX4x5Ybj4EknIsp7Km5uOUeHzbBEv1zD+Bvy3avdxBTrznoz6OEYp2ozkNt5MsqitrESVnPkjkuHsRsSzwFUt5JEUGu0Fek5L9a8rSGJmLQraXwS+D61zQbuR0rnHxAUadCc6uMDj1owPb5o4+Idj1v88Zv2eJPOfrRYf27Ay2nGjt9Ekm7jpW4ZjDbJ/wm0VI4t+6Vg3AqkQEpdQPTixuCaBQhBn85+Emn6q0eugGckd2kzB/tdTj3XXkGHlRG23ydd2Ju70bbXEgUi4YN60IjWmni9iG1nDPd9N0TYuY9dN5GN73TXlcZWCsyOW30XxhQKhNDbSYvuQ/7lfm/G3y5C6Yadl/P0REaOjCyiuYvb1Wd4i5dJ+NyA1eG5DQkHvQ4rTTY44ppvVRuJv272MD0ep8wssJXnxuikpt/0C2W3dw4p4MNL8bmWC9UnPYTlSUC+Mq1IcU1rtd12CNq8RXv4FVSTOTrG/qMrAPytB/3yB5O599zoUoOAxN6aURaeTLbPWJOA/ItatJ3sqywH+0V4a4dlEeWhFYrYvzfj7nYguyliqF0OpuZEtS4hE3diovJyuCaVfpRjeode2N+0rGKTlJwnaJNXifkW869BzwDaqHUYJz+DDHeX1kVaD2wb3pOF9xGf0vzuBxjYdiYaKMgu10X52fUEO57g78eagC7QPT4pYH/QScZnMotJlbq37ScouFHxno/hA+0ZSc9cUNeNskQaz04BxE+5PqHKniQfOi92IT1jh74hnU342J2zXKYd9dUUcqw9E/F1X6I39S07nsgMyM78vEinTrGaLt/U+vEL8BFQl6afX52gkVHKdXp+7dXjp0Uuv31rVgtpK3A+21v3srJrbCFUopukLYFWK/fRAJpa+o6OK5bqNuwPCqVnbrtHr0BajHeZxDQbr9T9eX8ZLEPemh3zaZoPep3WqpGykNBFjeyFJ8EcjKRFbkMiv2fr384zbHamf8RTs4q8hk36Rk9dpBO0oKlOiu2uCode5Dk2llDTgjovOW9Aa1cvmKlNSjCqigWRZ66Fy7lTrE2i1syt0bEl9FtdZVzOMji1ok07mnEY+deHT0kx8QuHzKnT9XkrYbpl1NcPo2II2jRvUZ5Q/jO6wkGXBaqhnlPmYugN/T9F+hnU1w+jYgvbdlL/5G8X5lqXFb7J4DpnEGIdEL/kp1wvgCiRqKo3z93TraobRsQXtlxl+dw9i/P9hiQVcg0+gfhs4ksKs96vIrN+0Emu1zchM/H/oOWcpE/K6dTXD6NiCtpX0+UE9blANd5VqeiNzPr4euo++hPsGtqpp4RTErJEX/ZAk158A/wO8gUTAZGWRdbUOjSXY7+B0GjBugidYvshxu3OQGPSncKeyS/IiKEfG+GYk08+F5J/h6RLgFutqdc+J+vG7+22lL9kryRa1ZNSZoEU10lJVz3wQcaqfSnXMwDciKeaOQWpVlfQaWzczDBO0/u8fkD7dXhaeRwIMplLaaq9hWutlSGROORhEsgxHhmHUMcFcB0MpT56Aw5FckZuQCab3gAnkN7HWiITvnoNEs21GbK0Pl1HIjjIhaxhGmEbrcT7ZJ8jyYBaS9mw6Er8dp/U2IUENByFJJQZV8NgXA3uQPOLOMIwOKmhBcgzcTHkLqrm4D0k0PReZIBuqQvVEwmsnVYKxiNuZYRhGIkHrNy9MQCbKBtola8czem3eskthVICdkZypvZBMXktJV/7dKANJ8tG2IbWjdkDSvX0Dcd3qqL6hy5E8qXsgARPfNiFrVIArkLmHD5E6ZA8gk8zv6/IbKS5Z/1W6Hf8nbH5jZEi7LN5Lx4ds56AM2/l1yHby9GPuCvw1ZB+uz1Vpb0QLYj/9MbAj4rr0NR3CL67TDr0aqe6wi57vNsAPEF/hVnvejQrw7wmE2aWIT2/WaiOHhCzrF7IsbD5kvwz72zNk2V4ZtnNEyLJuOV//YSnbn5NHeZq1wG+Bf1ZBNEwF74c12omXIC5ge+j59EJCjT+y59uoAiYQXaomjJcy7qc1YnSbZFkWBWRTwm3HsaEK79maUtQBm6+CdygSGbMjMqG2sEo77hJ9+w9DSlbsoMOuOfZMG1XIgxHLpxJuzhtDtvSmbXapc6N7qWOw2/Tm30WhAkIfJCLrLKTMRLlZoMfyFObnatQWUT7g/ujD6xD7rZ8z8FVkNUFbEm7R0W9Qee0CPFCJZBcrkfpGXsXPIUhhuonA8BLsbyGSmGaGDf+NGiesokcwN/OtIYL2xAyC1kjHJa6V1ZBVaKF+7tfveyH+qL8gfVlnkLSPF+nQ34b/Rj0RZpt9LvA9rGxSf7t0laWhCo/pbVXDu+qQaBRSojiq5M5sFazDtH0fpOqmCVmjI5gO1oQI2qAH0JN1IhtqllrIk/m2fn6qxztKtd6XzRRgdDCaQ5atDnxvRSagi7WxhgnaMG3Z0j/WiaANdqJZpKtzZhj1TJiga8vpWQvye332OvsE7wF2CwDxrW9APK38L6vPgMct87th1J+gLRW76sdoz2THuhfNDmMYtY25YVU/3UzQGkZt09kuQfVjpgPDqG2aSrTdMCXsGsRG67ldbkB8ey+128BaJLdE0EY7G1hugtYwanxYGiIgG2k/mZXWxBAmaF8EZgaWtZqgBSS5VqqLaRhG7dA9RPC+r9qV97k5w3ZbEwj1qGWGCVrDqFnCMlwFfWtbaF9g9dgM+2qyy22C1jA6Im+HLOuSQEBuzEmjNUzQGkbd81TIsiNiTAnQ3q6ahHqav1lX6QOwyTDDqB2mhyw7CMkLsl6/XxDS5r4Oft2uQrwCgoplZxXCd+v6Yjg6QnntBnxkgtYwatt04Gls7yC22bB8CLMz7GtjHV23SQleYO+WYLThsdpMB4ZRO7QBV0as2zNCyE4BVtmlc1JqOdjTBK1h1BbXk64Q6ikZ99OYUCA1JPxtHJ0TLsty3JUWtDYZZhg1yE6qqbqYpoIqq/dAWArSsEmlZQmXxbEgZNnHGbazKMNvSp2YZ0mnAeMmWLc1jNqkBzIZdiiSFHwuUnFhVkZh56e7ftpUIWtDqpdsDFHW+uv6Np/gyjK5FNRGs7wk+iGTg0lszA2Ie9xikkfONSCFZ3sn/E0DsPj/A+oJ64Y3WaSQAAAAAElFTkSuQmCC">
+  <h1>Sistema de Apoyo a la Decisión Clínica en Atención Primaria</h1>
+  <p>Calcula el nivel de riesgo de enfermedades crónicas no transmisibles (ECNT) de cada paciente, muestra qué factores lo explican y sugiere indicaciones preventivas no farmacológicas.</p>
+  <span class="estado" id="estado">Cargando…</span>
+</header>
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-vista="v-cargar">Cargar base de datos</button>
+  <button role="tab" aria-selected="false" data-vista="v-buscar">Buscar paciente</button>
+  <button role="tab" aria-selected="false" data-vista="v-dash">Dashboard estadístico</button>
+  <button role="tab" aria-selected="false" data-vista="v-visitas">Auditoría</button>
+  <button role="tab" aria-selected="false" data-vista="v-tipos">Tipos de indicación</button>
+  <button role="tab" aria-selected="false" data-vista="v-reglas">Matriz de reglas</button>
+</nav>
+<main>
+<section class="vista activa" id="v-cargar">
+ <div class="panel">
+  <h3 style="margin-top:0">Cargar base de datos</h3>
+  <p class="sub">Sube el Excel del Examen de Medicina Preventiva (EMP). El sistema revisa y ordena los datos, calcula el nivel de riesgo de cada examen y prepara sus indicaciones. Después podrás buscar a cada paciente por su ID.</p>
+  <div class="drop" id="drop">Arrastra aquí el archivo .xlsx o <label style="display:inline;color:var(--accent);cursor:pointer"><u>elígelo</u><input type="file" id="archivo" accept=".xlsx,.xls" hidden></label><div id="nombre-archivo" class="sub"></div></div>
+  <div class="acciones">
+   <label class="opcion"><input type="radio" name="modo" value="reemplazar" checked><div><b>Empezar de cero</b><span>Borra los pacientes cargados antes y deja solo los de este archivo. Úsalo la primera vez o para cargar una base completa nueva.</span></div></label>
+   <label class="opcion"><input type="radio" name="modo" value="agregar"><div><b>Sumar a lo que ya está</b><span>Mantiene los pacientes actuales y agrega los exámenes nuevos de este archivo (por ejemplo, los EMP del último mes). Los exámenes repetidos se omiten.</span></div></label>
+  </div>
+  <div class="acciones">
+   <button class="btn primario" id="b-importar" disabled>Cargar y calcular</button>
+   <button class="btn" id="b-exportar">Descargar resultados (Excel)</button>
+  </div>
+  <div id="res-carga"></div>
+ </div>
+</section>
+<section class="vista" id="v-buscar">
+ <div class="panel">
+  <div class="buscador">
+   <label style="position:relative"><b>ID del paciente</b><input id="q-id" placeholder="Escriba el ID y elíjalo de la lista (o presione Enter), ej. PAC-15095" autocomplete="off"><div class="sugerencias" id="sug" hidden></div></label>
+  </div>
+  <div id="msg-buscar"></div>
+ </div>
+ <div id="ficha" style="margin-top:16px"></div>
+</section>
+
+<section class="vista" id="v-dash">
+ <div class="panel">
+  <h3 style="margin-top:0">Dashboard estadístico</h3>
+  <p class="sub">Resumen de la población atendida. Cada persona se cuenta una vez, con su <b>último EMP</b> dentro del período elegido.</p>
+  <div class="filtros-dash">
+   <div><span class="et">Nivel de riesgo</span><div class="segmento" id="d-cat" data-valor="">
+     <button aria-pressed="true" data-v="">Todos</button><button aria-pressed="false" data-v="Alto">Alto</button><button aria-pressed="false" data-v="Moderado">Moderado</button><button aria-pressed="false" data-v="Leve">Leve</button><button aria-pressed="false" data-v="No calculable">No calculable</button></div></div>
+   <div><span class="et">Sexo</span><div class="segmento" id="d-sexo" data-valor="">
+     <button aria-pressed="true" data-v="">Todos</button><button aria-pressed="false" data-v="Hombre">Hombre</button><button aria-pressed="false" data-v="Mujer">Mujer</button><button aria-pressed="false" data-v="Otros" title="Intersexual, No informado y Desconocido">Otros</button></div></div>
+   <div><span class="et">Establecimiento</span><select id="d-estab" style="width:auto;min-width:220px;padding:4px 8px;font-size:.85rem"><option value="">Todos</option></select></div>
+   <div style="flex-basis:100%;height:0"></div>
+   <div style="flex:0 0 auto"><span class="et">Período del EMP</span>
+    <div class="buscador" style="flex-wrap:nowrap"><label style="width:160px;flex:none">desde<input type="date" id="d-desde"></label>
+     <label style="width:160px;flex:none">hasta<input type="date" id="d-hasta"></label></div></div>
+   <div style="align-self:end"><button class="btn" id="b-dash-limpiar">Limpiar filtros</button></div>
+  </div>
+  <div class="sub" id="d-contador"></div>
+  <div class="kpis" id="d-kpis"></div>
+ </div>
+ <div class="graficos">
+  <div class="panel"><h3 style="margin-top:0">Personas por establecimiento</h3><div id="g-torta"></div></div>
+  <div class="panel"><div class="cabecera"><h3 style="margin:0">Factores alterados por tramo de edad</h3>
+    <div class="segmento" id="d-modo" data-valor="pct" style="margin:0"><button aria-pressed="true" data-v="pct">Porcentaje</button><button aria-pressed="false" data-v="n">Cantidad</button></div></div>
+   <p class="sub" id="d-nota-barras" style="margin:4px 0 6px"></p>
+   <div id="g-leyenda" class="leyenda"></div>
+   <div id="g-barras"></div></div>
+ </div>
+</section>
+<section class="vista" id="v-visitas">
+ <div class="panel">
+  <h3 style="margin-top:0">Auditoría</h3>
+  <p class="sub">Pacientes cuya ficha se abrió en "Buscar paciente" y si se les imprimió el reporte. Se guardan los <b>últimos 3 meses</b>; los días con <span class="punto-verde"></span> son los días en que se usó el software. Elija un día en el calendario.</p>
+  <div class="auditoria">
+   <div id="cal" class="cal"></div>
+   <div style="min-width:0">
+    <div class="cabecera"><h3 style="margin:0" id="v-titulo">Día</h3><button class="btn primario" id="b-pdf-dia">Generar PDF del día</button></div>
+    <p class="sub" id="v-resumen"></p>
+    <div class="tabla" id="t-visitas"></div>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="vista" id="v-tipos"><div class="panel tabla" id="t-tipos"></div></section>
+<section class="vista" id="v-reglas"><div class="panel tabla" id="t-reglas"></div></section>
+</main>
+<footer>Prueba de concepto. Proyecto de Titulación, Leticia Rivera C. — Ing. Civil Biomédica, U. de Valparaíso. Las indicaciones son una propuesta en validación clínica y no reemplazan el juicio profesional. El nivel de riesgo es una estimación estadística, no un diagnóstico.</footer>
+
+<script>
+const CONFIG_EMBEBIDA = null;
+const RANGOS = {edad:[15,64],pas:[60,260],pad:[30,160],glicemia:[40,600],colesterol:[60,500],cintura:[45,200],imc:[12,70],audit:[0,40]};
+const SOCIALES = [["escolaridad","Escolaridad"],["ocupacion","Ocupación"],["estado_civil","Estado civil"],["prevision","Previsión"],["nacionalidad","Nacionalidad"]];
+const DX = ["dx_hta","dx_dm","dx_epoc","dx_erc","dx_cardiopatia_isquemica","dx_insuficiencia_cardiaca","dx_acv"];
+const MAX_IND = 6;
+let CFG = null, SERVIDOR = false, ultimo = null;
+const $ = s => document.querySelector(s);
+const fmt = (x, d=1) => x.toLocaleString("es-CL",{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- tablas ---------- */
+function tablas(){
+  $("#t-tipos").innerHTML=`<table><thead><tr><th>Tipo de indicación</th><th>Qué incluye</th><th>Ejemplo</th><th>Responsable sugerido</th><th>Reglas</th></tr></thead><tbody>${
+    CFG.tipos.map(t=>`<tr><td><b>${esc(t.nombre)}</b></td><td>${esc(t.que_incluye)}</td><td>${esc(t.ejemplo)}</td><td>${esc(t.responsable_sugerido)}</td>
+      <td class="num">${CFG.reglas.filter(r=>r.tipo===t.tipo).length}</td></tr>`).join("")}</tbody></table>`;
+  const cond=r=> r.operador==="entre"?`${r.umbral} – ${r.umbral_max}`: (r.operador==="="||r.operador==="en")? r.valor_texto.replaceAll("|"," / ") : `${r.operador} ${r.umbral}`;
+  const ops=r=>[1,2,3].map(n=>r["opcion_"+n]).filter(Boolean).map((o,i)=>`${i+1}. ${esc(o)}`).join("<br>")||"—";
+  $("#t-reglas").innerHTML=`<p class="sub" style="margin-top:0">Matriz v5 cargada desde <b>reglas_clinicas.csv</b> y <b>contexto_conversacion.csv</b>. Actualizada con la Circular B23 N°11 MINSAL 2023 (PSCV/HEARTS), el Marco operativo ECICEP 2021 y las Guías Alimentarias para Chile 2023; lo que esos documentos no cubren sigue la Guía EMP 2013. <b>Sin validación clínica formal</b>. Prioridad 1 = alertas y condiciones conocidas; las alertas (tipo derivación) se muestran siempre. Editar un texto del CSV cambia la ficha sin tocar el código.</p>
+   <table><thead><tr><th>ID</th><th>Si…</th><th>Condición</th><th>Pregunte</th><th>Explique (mensaje clave)</th><th>Opciones (de simple a exigente)</th><th>Con la familia</th><th>Derivación</th><th>Próximo control</th><th>Tipo</th><th>Prior.</th><th>Excepto si</th><th>Solo si</th><th>Fuente</th></tr></thead><tbody>${
+    CFG.reglas.map(r=>`<tr><td>${esc(r.id_regla)}</td><td>${esc(r.variable)}</td><td>${esc(cond(r))}</td><td><i>${esc(r.pregunta_apertura)}</i></td><td>${esc(r.recomendacion)}</td><td>${ops(r)}</td><td>${esc(r.apoyo_familiar)}</td><td>${esc(r.derivacion)}</td><td>${esc(r.proximo_control)}</td><td>${esc(r.tipo)}</td><td class="num">${r.prioridad}</td><td>${esc(r.excepto_si||"")}</td><td>${esc(r.solo_si||"")}</td><td class="motivo">${esc(r.fuente)}</td></tr>`).join("")}</tbody></table>
+   <h3>Considere al conversar (contexto de la persona)</h3>
+   <table><thead><tr><th>ID</th><th>Si…</th><th>Condición</th><th>Considere al conversar</th><th>Reemplaza a</th><th>Fuente</th></tr></thead><tbody>${
+    (CFG.contexto||[]).map(x=>`<tr><td>${esc(x.id_contexto)}</td><td>${esc(x.variable)}</td><td>${esc(x.valor_texto.replaceAll("|"," / "))}</td><td>${esc(x.considere)}</td><td>${esc(x.reemplaza_a)}</td><td class="motivo">${esc(x.fuente)}</td></tr>`).join("")}</tbody></table>`;
+}
+/* ---------- búsqueda y ficha del paciente ---------- */
+const VARS_EVOL = {
+  riesgo:{nombre:"Riesgo ECNT (%)", series:[["riesgo_pct","Riesgo"]], refs:[[10,"Moderado"],[30,"Alto"]], unidad:"%"},
+  pa:{nombre:"Presión arterial", series:[["pas","PAS"],["pad","PAD"]], refs:[[130,"PAS 130"],[80,"PAD 80"]], unidad:"mmHg"},
+  imc:{nombre:"IMC", series:[["imc","IMC"]], refs:[[25,"Sobrepeso"],[30,"Obesidad"]], unidad:"kg/m²"},
+  glicemia:{nombre:"Glicemia", series:[["glicemia","Glicemia"]], refs:[[100,"Alterada"],[126,"Rango DM"]], unidad:"mg/dL"},
+  cintura:{nombre:"Cintura", series:[["cintura","Cintura"]], refs:[[80,"Riesgo M"],[94,"Riesgo H"]], unidad:"cm"},
+  colesterol:{nombre:"Colesterol", series:[["colesterol","Colesterol"]], refs:[[200,"Elevado"],[240,"Alto"]], unidad:"mg/dL"}
+};
+let FICHA=null, VAR_EVOL="riesgo";
+const irA = id => document.querySelector(`nav button[data-vista="${id}"]`).click();
+const fechaCL = f => f ? f.split("-").reverse().join("-") : "—";
+function msgBuscar(h){ $("#msg-buscar").innerHTML=h; }
+async function abrirPaciente(id){
+  id=(id||$("#q-id").value).trim(); if(!id) return;
+  if (!SERVIDOR){ msgBuscar(`<div class="aviso">La búsqueda lee la base de datos: abre la interfaz con <b>python app_cdss.py</b>.</div>`); return; }
+  $("#q-id").value=id; msgBuscar(`<div class="sub"><span class="spinner"></span>Buscando…</div>`);
+  const res=await fetch("/api/paciente?id="+encodeURIComponent(id)), f=await res.json();
+  if(!res.ok){ msgBuscar(`<div class="aviso">${esc(f.error)}</div>`); $("#ficha").innerHTML=""; return; }
+  msgBuscar(""); FICHA=f; PLAN=nuevoPlan(); $("#ficha").innerHTML=`<div id="ficha-a"></div><div id="ficha-conv"></div>`; pintarFicha(); pintarConversacion();
+}
+function valor(v,d=0){ return v==null ? "—" : fmt(Number(v),d); }
+function pintarFicha(){
+  const f=FICHA, e=f.emps.at(-1), p=f.paciente, n=f.emps.length;
+  const alt=(v,lim)=>v!=null&&v>=lim?"alterado":"";
+  const cinLim = p.sexo==="Hombre"?94:80;   // Intersexual / No informado / Desconocido: umbral sensible (80)
+  const dx = f.diagnosticos.length ? f.diagnosticos.map(d=>esc(d.ecnt)+(d.fecha_registro?` (${fechaCL(d.fecha_registro)})`:"")).join(", ") : "sin ECNT registradas";
+  const nom=f.tipos||{};
+  $("#ficha-a").innerHTML=`<div class="grid">
+   <div class="panel">
+    <div class="cabecera"><div><h2>${esc(p.id_paciente)}</h2>
+      <div class="sub">${esc(p.sexo)} · ${e.edad_emp} años en su último EMP · ${esc(e.nombre_establecimiento||e.establecimiento||"—")} · ${n} EMP registrado${n>1?"s":""}</div>
+      <div class="sub">Diagnósticos registrados: ${dx}</div></div>
+</div>
+    <h3>Último EMP: ${fechaCL(e.fecha_emp)}</h3>
+    <div class="kpis">
+     <div class="kpi ${alt(e.pas,130)}"><span>PAS</span><b>${valor(e.pas)}</b> mmHg</div>
+     <div class="kpi ${alt(e.pad,80)}"><span>PAD</span><b>${valor(e.pad)}</b> mmHg</div>
+     <div class="kpi ${alt(e.imc,30)}"><span>IMC</span><b>${valor(e.imc,1)}</b></div>
+     <div class="kpi ${alt(e.cintura,cinLim)}"><span>Cintura</span><b>${valor(e.cintura)}</b> cm</div>
+     <div class="kpi ${alt(e.glicemia,100)}"><span>Glicemia</span><b>${valor(e.glicemia)}</b> mg/dL</div>
+     <div class="kpi ${alt(e.colesterol,200)}"><span>Colesterol</span><b>${valor(e.colesterol)}</b> mg/dL</div>
+    </div>
+    <h3>Evolución ${n>1?"":"<span class='sub'>(se dibuja cuando el paciente tiene 2 o más EMP)</span>"}</h3>
+    ${n>1?`<div class="segmento" id="seg-evol">${Object.entries(VARS_EVOL).map(([k,v])=>`<button aria-pressed="${k===VAR_EVOL}" onclick="VAR_EVOL='${k}';pintarFicha()">${v.nombre}</button>`).join("")}</div>
+     <div class="evol">${grafico(f.emps, VARS_EVOL[VAR_EVOL])}</div>`:""}
+    <div class="tabla"><table><thead><tr><th>Fecha EMP</th><th>Edad</th><th>PA</th><th>IMC</th><th>Glicemia</th><th>Riesgo</th><th>Semáforo</th></tr></thead><tbody>${
+      f.emps.slice().reverse().map(x=>`<tr><td>${fechaCL(x.fecha_emp)}</td><td class="num">${x.edad_emp}</td><td class="num">${valor(x.pas)}/${valor(x.pad)}</td><td class="num">${valor(x.imc,1)}</td><td class="num">${valor(x.glicemia)}</td><td class="num">${x.riesgo_pct==null?"—":fmt(x.riesgo_pct)+" %"}</td><td><span class="badge ${x.categoria}" style="font-size:.72rem">${esc(x.categoria)}</span></td></tr>`).join("")}</tbody></table></div>
+   </div>
+   <aside class="panel resultado">${ e.riesgo_pct==null
+     ? `<div class="vacio">No se pudo calcular el riesgo del último EMP:<br><b>${esc((e.motivo_no_calculable||"").replace(/falta /g,""))}</b></div>`
+     : `<div class="riesgo"><span class="pct">${fmt(e.riesgo_pct)} %</span><span class="badge ${e.categoria}">${e.categoria}</span></div>
+        <div class="sub">Probabilidad de tener una ECNT · modelo ${esc(e.modelo.replace("_"," + ").replace("sin + territorio","sin territorio"))}${n>1&&f.emps.at(-2).riesgo_pct!=null?` · ${e.riesgo_pct>=f.emps.at(-2).riesgo_pct?"▲":"▼"} ${fmt(Math.abs(e.riesgo_pct-f.emps.at(-2).riesgo_pct))} puntos vs EMP anterior`:""}</div>
+        ${e.nota?`<div class="aviso" style="margin-top:8px">${esc(e.nota)}.</div>`:""}
+        <h3>¿Qué mueve su riesgo?</h3>${barrasAportes(e.aportes)}`}
+   </aside></div>`;
+}
+function barrasAportes(ap){
+  const max=Math.max(...ap.map(a=>Math.abs(a.aporte)),0.01);
+  return ap.filter(a=>Math.abs(a.aporte)>0.005).slice(0,7).map(a=>{ const w=Math.abs(a.aporte)/max*50, pos=a.aporte>0;
+    return `<div class="aporte"><span class="nom" title="${esc(a.variable)}: ${esc(a.valor)}">${esc(a.variable)}</span><span class="barra"><i style="${pos?`left:50%;width:${w}%;background:var(--alto)`:`right:50%;width:${w}%;background:var(--leve)`}"></i></span><span class="v">${a.aporte>0?"+":""}${fmt(a.aporte,2)}</span></div>`}).join("");
+}
+/* gráfico de línea de tendencia (SVG) */
+function grafico(emps, cfg, opt={}){
+  const W=opt.w||680, H=opt.h||250, L=52, R=24, T=26, B=34;
+  const t=d=>Date.parse(d)/864e5, xs=emps.map(e=>t(e.fecha_emp));
+  const x0=Math.min(...xs), x1=Math.max(...xs)===x0?x0+1:Math.max(...xs);
+  const vals=cfg.series.flatMap(([k])=>emps.map(e=>e[k]).filter(v=>v!=null)).concat(cfg.refs.map(r=>r[0]));
+  if(!vals.length) return `<div class="vacio">Sin datos de ${esc(cfg.nombre)}.</div>`;
+  let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo)*0.15||5; lo=Math.max(0,lo-pad); hi=hi+pad;
+  const X=d=>L+(t(d)-x0)/(x1-x0)*(W-L-R), Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const paso=(hi-lo)/4, ticks=[0,1,2,3,4].map(i=>lo+i*paso);
+  const col=["var(--accent)","var(--mod)"];
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de ${esc(cfg.nombre)}" font-size="11">`;
+  ticks.forEach(v=>svg+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" fill="var(--muted)">${fmt(v,0)}</text>`);
+  cfg.refs.forEach(([v,n])=>{ if(v>=lo&&v<=hi) svg+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--alto)" stroke-dasharray="4 4" opacity=".55"/><text x="${W-R}" y="${Y(v)-4}" text-anchor="end" fill="var(--alto)" opacity=".8">${esc(n)}</text>`; });
+  emps.forEach(e=>svg+=`<text x="${X(e.fecha_emp)}" y="${H-12}" text-anchor="middle" fill="var(--muted)">${fechaCL(e.fecha_emp).slice(3)}</text>`);
+  cfg.series.forEach(([k,n],i)=>{
+    const pts=emps.filter(e=>e[k]!=null);
+    if(pts.length>1) svg+=`<polyline fill="none" stroke="${col[i]}" stroke-width="2.5" points="${pts.map(e=>`${X(e.fecha_emp)},${Y(e[k])}`).join(" ")}"/>`;
+    pts.forEach(e=>svg+=`<circle cx="${X(e.fecha_emp)}" cy="${Y(e[k])}" r="4.5" fill="${col[i]}"><title>${n} ${fechaCL(e.fecha_emp)}: ${fmt(e[k],1)} ${cfg.unidad}</title></circle><text x="${X(e.fecha_emp)}" y="${Y(e[k])-9}" text-anchor="${X(e.fecha_emp)<L+20?"start":X(e.fecha_emp)>W-R-20?"end":"middle"}" fill="var(--fg)" font-weight="600">${fmt(e[k],k==="imc"||k==="riesgo_pct"?1:0)}</text>`);
+  });
+  if(cfg.series.length>1) svg+=cfg.series.map(([k,n],i)=>`<circle cx="${L+8+i*70}" cy="${T-14}" r="4" fill="${col[i]}"/><text x="${L+16+i*70}" y="${T-10}" fill="var(--fg)">${n}</text>`).join("");
+  return svg+`<text x="${L-6}" y="${T-12}" text-anchor="end" fill="var(--muted)">${esc(cfg.unidad)}</text></svg>`;
+}
+/* ---------- autocompletado del ID ---------- */
+let T_SUG=null, SUG=[], SUG_I=-1;
+async function sugerir(){
+  const t=$("#q-id").value.trim(), box=$("#sug");
+  if(!SERVIDOR||t.length<2){ box.hidden=true; return; }
+  SUG=await (await fetch("/api/sugerir?q="+encodeURIComponent(t))).json(); SUG_I=-1;
+  box.innerHTML=SUG.length?SUG.map((id,i)=>`<div data-i="${i}" onmousedown="elegirSug(${i})">${esc(id)}</div>`).join(""):`<div style="cursor:default;color:var(--muted)">Sin coincidencias</div>`;
+  box.hidden=false;
+}
+function elegirSug(i){ $("#q-id").value=SUG[i]; $("#sug").hidden=true; abrirPaciente(SUG[i]); }
+function navegarSug(ev){
+  const box=$("#sug");
+  if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ if(box.hidden||!SUG.length) return; ev.preventDefault();
+    SUG_I=(SUG_I+(ev.key==="ArrowDown"?1:-1)+SUG.length)%SUG.length;
+    box.querySelectorAll("div").forEach((d,i)=>d.classList.toggle("activo",i===SUG_I)); box.querySelectorAll("div")[SUG_I].scrollIntoView({block:"nearest"}); }
+  else if(ev.key==="Enter"){ ev.preventDefault(); if(!box.hidden&&SUG_I>=0) elegirSug(SUG_I); else { box.hidden=true; abrirPaciente(); } }
+  else if(ev.key==="Escape") box.hidden=true;
+}
+/* motivo de la indicación en palabras */
+function motivoLegible(m){
+  const N={categoria:"nivel de riesgo",cintura_riesgo:"cintura de riesgo",nivel_imc:"IMC",nivel_audit:"consumo de alcohol (AUDIT)",n_ecnt:"ECNT registradas",pas:"PAS",pad:"PAD",glicemia:"glicemia",colesterol:"colesterol",
+    fuma:"fuma",audit:"AUDIT",salud_mental:"síntomas de ánimo",edad:"edad",escolaridad:"escolaridad",nacionalidad:"nacionalidad",ocupacion:"ocupación",
+    prevision:"previsión",establecimiento:"establecimiento",dx_hta:"HTA diagnosticada",dx_dm:"DM diagnosticada",dx_epoc:"EPOC diagnosticada",dx_erc:"ERC diagnosticada",dx_cv:"enfermedad cardiovascular diagnosticada"};
+  return String(m||"").replace(/\b([a-z_]+)\b(?= [=(\d<>])/g,v=>N[v]||v).replace(/ = SI\b/g,"").replace(/ = /g,": ").replace(/\(en (\d+)–(\d+)\)/g,"(entre $1 y $2)");
+}
+/* descarga del Excel de resultados (con aviso, porque tarda unos segundos) */
+async function descargarExcel(){
+  const b=$("#b-exportar"), txt=b.textContent; b.disabled=true; b.innerHTML='<span class="spinner"></span>Preparando el Excel…';
+  try{ const res=await fetch("/api/exportar"); if(!res.ok) throw new Error((await res.json()).error);
+    const url=URL.createObjectURL(await res.blob()), a=document.createElement("a");
+    a.href=url; a.download="resultados_cdss.xlsx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }catch(e){ alertaCarga(`No se pudo generar el Excel: ${esc(e.message)}`); }
+  b.disabled=false; b.textContent=txt;
+}
+function alertaCarga(h){ $("#res-carga").insertAdjacentHTML("afterbegin",`<div class="aviso">${h}</div>`); }
+
+/* ---------- conversación y plan acordado con la persona (matriz v4) ---------- */
+const DISPOSICIONES=["No lo ha pensado","Lo está pensando","Está listo para empezar","Ya lo está haciendo"];
+const BARRERAS=["Económicas","Tiempo","Apoyo familiar","Salud física","Ánimo","Otra"];
+let PLAN=null;
+function nuevoPlan(){ return {decisiones:{}, disposicion:"", barreras:[], barrera_otra:"", meta:"", confianza:"", acompanante:"", proximo_control:"", profesional:""}; }
+const claveT = t => t.reglas.join(", ");
+function cumpleCtx(x, v){ return v!=null && v!=="" && (x.operador==="en" ? x.valor_texto.split("|").includes(String(v)) : String(v)===x.valor_texto); }
+function pintarConsidere(){
+  const c=FICHA.conversacion, din=c.considere_dinamico.filter(x=>cumpleCtx(x, PLAN[x.variable]));
+  const items=c.considere.map(x=>`<li>${esc(x.considere)} <span class="motivo">(${esc(x.id_contexto)})</span></li>`)
+    .concat(din.map(x=>`<li class="dinamico">${esc(x.considere)} <span class="motivo">(${esc(x.id_contexto)}: ${esc(x.valor_texto)})</span></li>`));
+  $("#considere").innerHTML = items.length ? `<div class="considere"><h3>Considere al conversar</h3><ul>${items.join("")}</ul></div>` : "";
+}
+function opcionesTarjeta(t,i){
+  const k=claveT(t), d=PLAN.decisiones[k]||{};
+  if(t.alerta) return `<label class="checks" style="margin:0"><span style="display:flex;gap:8px;align-items:center;color:var(--fg)"><input type="checkbox" ${d.decision==="Derivación indicada"?"checked":""}
+     onchange="decidir('${k}',this.checked?'Derivación indicada':'No por ahora')"><b>Derivación indicada</b> <i class='ayuda'>— marque si deriva a la persona</i></span></label>`;
+  const ops=[1,2,3].filter(n=>t["opcion_"+n]);
+  const radio=(val,txt,nivel)=>`<label><input type="radio" name="op-${i}" ${(d.decision==="Acordada"&&d.opcion_elegida===val)||(d.decision===val)?"checked":""}
+     onchange="decidir('${k}',${typeof val==="number"?`'Acordada',${val}`:`'${val}'`})"><span>${txt}</span>${nivel?`<span class="nivel">${nivel}</span>`:""}</label>`;
+  const nivel=n=>ops.length===1?"":n===ops[0]?"más simple":n===ops.at(-1)?"más exigente":"";
+  return `<div class="opciones">${ops.map(n=>radio(n,esc(t["opcion_"+n]),nivel(n))).join("")}
+    ${radio("Adaptada","<b>Indicación adaptada</b> <i class='ayuda'>— se ajusta a lo que la persona puede hacer; escríbala abajo</i>")}
+    <textarea class="${d.decision==="Adaptada"?"":"oculto"}" id="ad-${i}" placeholder="Escriba la indicación tal como quedó acordada" oninput="PLAN.decisiones['${k}'].texto_adaptado=this.value">${esc(d.texto_adaptado||"")}</textarea>
+    ${radio("No por ahora","<b>No acepta la indicación</b> <i class='ayuda'>— la persona no la toma ahora; no sale en el reporte</i>")}</div>`;
+}
+function decidir(k, decision, op){
+  const d=PLAN.decisiones[k]=PLAN.decisiones[k]||{}; d.decision=decision; d.opcion_elegida=op||null;
+  const i=FICHA.conversacion.tarjetas.findIndex(t=>claveT(t)===k), ta=$("#ad-"+i);
+  if(ta){ ta.classList.toggle("oculto",decision!=="Adaptada"); if(decision==="Adaptada") ta.focus(); }
+}
+function pintarConversacion(){
+  const c=FICHA.conversacion, nom=FICHA.tipos||{}, el=$("#ficha-conv");
+  if(!c){ el.innerHTML=""; return; }
+  const extra=(n,v)=>v?`<div class="extra"><span>${n}</span>${esc(v)}</div>`:"";
+  const tarjetas=c.tarjetas.map((t,i)=>`<article class="tarjeta ${t.alerta?"alerta":""}">
+     <div class="cab"><span><span class="chip">${esc(nom[t.tipo]||t.tipo)}</span>${t.alerta?"<b>Alerta</b>":""}</span>
+       <span class="motivo">Motivo: ${esc(motivoLegible(t.motivos.join("; ")))} · regla ${esc(claveT(t))}</span></div>
+     ${t.pregunta_apertura?`<div class="paso pregunta"><b>Pregunte</b><span>${esc(t.pregunta_apertura)}</span></div>`:""}
+     <div class="paso"><b>Explique</b><span>${esc(t.indicacion)}</span></div>
+     <div class="paso"><b>${t.alerta?"Acción":"Elija"}</b>${t.alerta?`<div>${extra("Derivar a",t.derivacion)}${opcionesTarjeta(t,i)}</div>`:opcionesTarjeta(t,i)}</div>
+     <div class="campos" style="margin-top:0">${extra("Cómo puede ayudar la familia",t.apoyo_familiar)}${t.alerta?"":extra("Derivar a",t.derivacion)}${extra("Cuándo controlar",t.proximo_control)}</div>
+   </article>`).join("");
+  const ultimo=FICHA.planes.find(p=>p.id_examen===c.id_examen);
+  el.innerHTML=`<section class="panel conv"><div class="cabecera"><div><h2>Indicaciones a la prevención</h2>
+     <div class="sub">Según el EMP del ${fechaCL(c.fecha_emp)}. En cada indicación: 1) haga la pregunta sugerida, 2) explique el mensaje y 3) elija con la persona una opción, adáptela o márquela como no aceptada. Las alertas solo se marcan si se deriva. Al terminar, guarde el plan y genere el reporte: solo se imprimen las indicaciones elegidas.</div></div>
+     ${ultimo?`<span class="badge Leve" style="font-size:.78rem">Plan guardado el ${fechaCL(ultimo.fecha_hora.slice(0,10))} ${ultimo.fecha_hora.slice(11,16)}</span>`:""}</div>
+    <div id="considere"></div>
+    ${c.sin_factores?`<div class="ok">Sin factores alterados. ${c.mensajes.map(esc).join(" ")}</div>
+     <div class="acciones"><button class="btn primario" onclick="reporte()">Generar reporte</button></div>`:`
+    ${c.ocultas>0?`<div class="aviso">Se muestran las ${c.tarjetas.length} indicaciones prioritarias; ${c.ocultas} más quedan para el próximo control.</div>`:""}
+    <div class="tarjetas" style="margin-top:10px">${tarjetas}</div>
+    <div class="plan"><h3>Plan de prevención</h3>
+     <div class="campos">
+      <label style="grid-column:1/-1"><b>Meta acordada, en palabras de la persona</b><textarea placeholder="Ej.: caminar 20 minutos lunes, miércoles y viernes" oninput="PLAN.meta=this.value">${esc(PLAN.meta)}</textarea></label>
+      <label><b>Quién lo acompaña</b><input placeholder="Ej.: su hija, su pareja" value="${esc(PLAN.acompanante)}" oninput="PLAN.acompanante=this.value"></label>
+      <label><b>Próximo control</b><input type="date" value="${esc(PLAN.proximo_control)}" onchange="PLAN.proximo_control=this.value"></label>
+      <label><b>Profesional</b><input placeholder="Nombre del profesional" value="${esc(PLAN.profesional)}" oninput="PLAN.profesional=this.value"></label>
+     </div>
+     <div class="acciones"><button class="btn primario" id="b-plan" onclick="guardarPlan()">Guardar plan</button>
+      <button class="btn" onclick="reporte()">Generar reporte</button></div>
+     <div id="msg-plan"></div>
+    </div>`}
+    ${FICHA.planes.length?`<h3>Planes anteriores (${FICHA.planes.length})</h3>${FICHA.planes.map(planResumen).join("")}`:""}
+   </section>`;
+  pintarConsidere();
+}
+function pintarConfianza(){
+  const v=PLAN.confianza, o=$("#conf-v"), a=$("#conf-aviso"); if(!o) return;
+  o.textContent=v===""?"—":v;
+  a.innerHTML=v!==""&&v<7?`<span class="aviso" style="display:block;margin-top:4px">Confianza menor que 7: sugiera ajustar la meta para que sea más alcanzable.</span>`:"";
+}
+function textoAcordado(t,d){
+  if(d.decision==="Acordada") return t["opcion_"+d.opcion_elegida];
+  if(d.decision==="Adaptada") return d.texto_adaptado;
+  if(d.decision==="Derivación indicada") return t.derivacion||t.indicacion;
+  return null;
+}
+async function guardarPlan(){
+  const c=FICHA.conversacion, msg=$("#msg-plan");
+  const falta=c.tarjetas.filter(t=>!t.alerta&&!(PLAN.decisiones[claveT(t)]||{}).decision).map(claveT);
+  if(falta.length){ msg.innerHTML=`<div class="aviso">Falta decidir: ${esc(falta.join(" · "))}. Elija una opción, «Indicación adaptada» o «No acepta la indicación».</div>`; return; }
+  const sinTexto=c.tarjetas.filter(t=>(PLAN.decisiones[claveT(t)]||{}).decision==="Adaptada"&&!(PLAN.decisiones[claveT(t)].texto_adaptado||"").trim()).map(claveT);
+  if(sinTexto.length){ msg.innerHTML=`<div class="aviso">Escriba la indicación adaptada en: ${esc(sinTexto.join(" · "))}.</div>`; return; }
+  const cuerpo={id_paciente:FICHA.paciente.id_paciente, id_examen:c.id_examen, profesional:PLAN.profesional, disposicion:PLAN.disposicion,
+    barreras:PLAN.barreras.map(b=>b==="Otra"&&PLAN.barrera_otra.trim()?"Otra: "+PLAN.barrera_otra.trim():b), meta:PLAN.meta,
+    confianza:PLAN.confianza, acompanante:PLAN.acompanante, proximo_control:PLAN.proximo_control,
+    indicaciones:c.tarjetas.map(t=>{ const d=PLAN.decisiones[claveT(t)]||{decision:"No por ahora"};
+      return {id_regla:claveT(t), decision:d.decision, opcion_elegida:d.opcion_elegida, texto_adaptado:d.texto_adaptado||"", texto_acordado:textoAcordado(t,d)||""}; })};
+  const b=$("#b-plan"); b.disabled=true;
+  try{ const res=await fetch("/api/plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(cuerpo)}), r=await res.json();
+    if(!res.ok) throw new Error(r.error);
+    const f=await (await fetch("/api/paciente?id="+encodeURIComponent(FICHA.paciente.id_paciente))).json(); FICHA.planes=f.planes;
+    pintarConversacion(); $("#msg-plan").innerHTML=`<div class="ok">Plan guardado. Ya puede imprimir el informe con lo acordado.</div>`;
+  }catch(e){ msg.innerHTML=`<div class="aviso">No se pudo guardar: ${esc(e.message)}</div>`; b.disabled=false; }
+}
+const ETIQ_DEC={"Acordada":"Aceptada","Adaptada":"Indicación adaptada","No por ahora":"No acepta la indicación","Derivación indicada":"Derivación indicada"};
+function planResumen(p){
+  const acord=p.indicaciones.filter(i=>i.decision!=="No por ahora");
+  return `<details class="anterior"><summary>${fechaCL(p.fecha_hora.slice(0,10))} ${p.fecha_hora.slice(11,16)} · EMP ${fechaCL(p.fecha_emp)} · ${acord.length} indicación${acord.length===1?"":"es"} aceptada${acord.length===1?"":"s"}${p.profesional?" · "+esc(p.profesional):""}</summary>
+    <ul>${p.indicaciones.map(i=>`<li><b>${esc(i.id_regla)}</b> — ${esc(ETIQ_DEC[i.decision]||i.decision)}${i.texto_acordado?": "+esc(i.texto_acordado):""}</li>`).join("")}</ul>
+    <div class="sub">Meta: ${esc(p.meta||"—")} · Acompaña: ${esc(p.acompanante||"—")} · Próximo control: ${fechaCL(p.proximo_control)}</div></details>`;
+}
+
+/* ---------- reporte imprimible para el paciente ---------- */
+function reporte(){
+  if(SERVIDOR) fetch("/api/reporte_impreso?id="+encodeURIComponent(FICHA.paciente.id_paciente),{method:"POST"});
+  const f=FICHA, e=f.emps.at(-1), p=f.paciente, nom=f.tipos||{};
+  const cin=p.sexo==="Hombre"?94:80, hoy=new Date().toLocaleDateString("es-CL");
+  const fila=(n,v,u,ref,mal)=>`<tr><td>${n}</td><td class="n">${v==null?"—":fmt(Number(v),n==="IMC"?1:0)+" "+u}</td><td>${ref}</td><td class="${v==null?"":mal?"mal":"bien"}">${v==null?"No medido":mal?"Fuera de rango":"En rango"}</td></tr>`;
+  // Si hay plan acordado para este EMP: se imprime SOLO lo acordado o adaptado. Si no: las indicaciones sugeridas + aviso.
+  const conv=f.conversacion, plan=conv?f.planes.find(x=>x.id_examen===conv.id_examen):null;
+  const porRegla=Object.fromEntries((conv?conv.tarjetas:[]).map(t=>[t.reglas.join(", "),t]));
+  const grupos={}, deriv=[], agrega=(t,txt)=>(grupos[nom[t]||t]=grupos[nom[t]||t]||[]).push(txt);
+  if(plan) plan.indicaciones.forEach(i=>{ const t=porRegla[i.id_regla]||{tipo:"control"};
+      if(i.decision==="Acordada"||i.decision==="Adaptada") agrega(t.tipo, i.texto_acordado||i.texto_adaptado||"");
+      if(i.decision==="Derivación indicada") deriv.push(i.texto_acordado||t.derivacion||""); });
+  else if(conv&&conv.sin_factores) conv.mensajes.forEach(m=>agrega("control",m));
+  else (conv?conv.tarjetas.map(t=>({tipo:t.tipo,indicacion:t.indicacion})):e.indicaciones).forEach(a=>agrega(a.tipo,a.indicacion));
+  const colorCat={Leve:"#1f8a5b",Moderado:"#a86a00",Alto:"#b8322a"}[e.categoria]||"#555";
+  const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte EMP ${esc(p.id_paciente)}</title><style>
+  @page{size:A4;margin:16mm}body{font:12.5px/1.5 system-ui,"Segoe UI",Arial,sans-serif;color:#1a1a1a;margin:0 auto;max-width:780px;padding:16px}
+  h1{font-size:19px;margin:0}h2{font-size:14px;margin:18px 0 6px;border-bottom:1.5px solid #1f6f8b;padding-bottom:3px;color:#1f6f8b}
+  .sub{color:#555}.datos{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-top:10px}.linea{border-bottom:1px solid #999;min-height:20px}
+  .semaforo{display:flex;align-items:center;gap:14px;border:2px solid ${colorCat};border-radius:8px;padding:10px 14px}
+  .semaforo b.cat{font-size:22px;color:${colorCat}}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}.mal{color:#b8322a;font-weight:600}.bien{color:#1f8a5b}
+  ol{margin:4px 0 0;padding-left:20px}li{margin:3px 0}.grupo{margin-top:6px;font-weight:600}
+  .firma{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:34px}.firma div{border-top:1px solid #333;padding-top:4px;text-align:center}
+  .nota{font-size:10.5px;color:#666;margin-top:18px}.evol svg{width:100%;height:auto}.acc{margin:10px 0}@media print{.acc{display:none}}
+  :root{--line:#ddd;--muted:#666;--fg:#1a1a1a;--accent:#1f6f8b;--mod:#a86a00;--alto:#b8322a}
+  </style></head><body>
+  <div class="acc"><button onclick="print()">Imprimir</button></div>
+  <h1>Resultado de su Examen de Medicina Preventiva (EMP)</h1>
+  <div class="sub">${esc(e.nombre_establecimiento||e.establecimiento||"Establecimiento de salud")} · Fecha del EMP: ${fechaCL(e.fecha_emp)} · Emitido: ${hoy}</div>
+  <div class="datos"><div>Código del paciente: <b>${esc(p.id_paciente)}</b></div><div>Nombre: <span class="linea" style="display:inline-block;width:70%"></span></div>
+   <div>Edad: <b>${e.edad_emp} años</b> · Sexo: <b>${esc(p.sexo)}</b></div><div>RUT: <span class="linea" style="display:inline-block;width:76%"></span></div></div>
+  <h2>Su nivel de riesgo</h2>
+  ${e.riesgo_pct==null?`<p>No fue posible estimar su riesgo porque faltan datos del examen (${esc((e.motivo_no_calculable||"").replace(/falta /g,""))}).</p>`:
+  `<div class="semaforo"><b class="cat">● ${e.categoria}</b><div>Riesgo estimado de tener una enfermedad crónica no transmisible: <b>${fmt(e.riesgo_pct)} %</b>.<br>
+   ${e.riesgo_min!=null?`<span class="sub">Como el sexo registrado es «${esc(p.sexo)}» y el modelo se construyó con datos de hombres y mujeres, su riesgo se estimó entre ${fmt(e.riesgo_min)} % y ${fmt(e.riesgo_max)} %.</span><br>`:""}<span class="sub">${e.categoria==="Alto"?"Es importante que asista a control y siga las indicaciones.":e.categoria==="Moderado"?"Con cambios en sus hábitos puede bajar este riesgo.":"Mantenga sus hábitos saludables."}</span></div></div>`}
+  <h2>Sus mediciones</h2>
+  <table><tr><th>Medición</th><th style="text-align:right">Su valor</th><th>Valor recomendado</th><th>Resultado</th></tr>
+   ${fila("Presión sistólica",e.pas,"mmHg","130 o menos",e.pas>130)}${fila("Presión diastólica",e.pad,"mmHg","80 o menos",e.pad>80)}
+   ${fila("IMC",e.imc,"kg/m²","18,5 a 24,9",e.imc!=null&&(e.imc<18.5||e.imc>=25))}${fila("Cintura",e.cintura,"cm",`menos de ${cin}`,e.cintura>=cin)}
+   ${fila("Glicemia en ayunas",e.glicemia,"mg/dL","menos de 100",e.glicemia>=100)}${fila("Colesterol total",e.colesterol,"mg/dL","menos de 200",e.colesterol>=200)}</table>
+  ${f.emps.length>1?`<h2>Su evolución</h2><div class="evol">${grafico(f.emps,VARS_EVOL.riesgo,{h:190})}</div>
+   <table><tr><th>Fecha</th><th style="text-align:right">Presión</th><th style="text-align:right">IMC</th><th style="text-align:right">Glicemia</th><th style="text-align:right">Riesgo</th></tr>${
+   f.emps.map(x=>`<tr><td>${fechaCL(x.fecha_emp)}</td><td class="n">${valor(x.pas)}/${valor(x.pad)}</td><td class="n">${valor(x.imc,1)}</td><td class="n">${valor(x.glicemia)}</td><td class="n">${x.riesgo_pct==null?"—":fmt(x.riesgo_pct)+" % ("+x.categoria+")"}</td></tr>`).join("")}</table>`:""}
+  ${plan?`<h2>Indicaciones al plan de prevención</h2>
+  ${Object.keys(grupos).length?Object.entries(grupos).map(([g,l])=>`<div class="grupo">${esc(g)}</div><ol>${l.map(i=>`<li>${esc(i)}</li>`).join("")}</ol>`).join(""):"<p>No se acordaron cambios en este control.</p>"}
+  ${deriv.length?`<h2>Derivaciones</h2><ol>${deriv.map(d=>`<li>${esc(d)}</li>`).join("")}</ol>`:""}
+  <h2>Mi plan</h2>
+  <table><tr><td style="width:34%">Mi meta</td><td><b>${esc(plan.meta||"—")}</b></td></tr>
+   <tr><td>Me acompaña</td><td>${esc(plan.acompanante||"—")}</td></tr>
+   <tr><td>Próximo control</td><td><b>${fechaCL(plan.proximo_control)}</b></td></tr></table>
+  <div class="firma"><div>${esc(plan.profesional||"Nombre y firma del profesional")}${plan.profesional?"<br>Firma del profesional":""}</div><div>Firma de la persona</div></div>
+  <p class="sub" style="margin-top:8px">Plan acordado el ${fechaCL(plan.fecha_hora.slice(0,10))}.</p>`
+  :`<h2>Indicaciones para usted</h2>
+  <p class="mal" style="margin:0 0 4px">Plan no acordado: estas son las indicaciones sugeridas por el sistema.</p>
+  ${Object.keys(grupos).length?Object.entries(grupos).map(([g,l])=>`<div class="grupo">${esc(g)}</div><ol>${l.map(i=>`<li>${esc(i)}</li>`).join("")}</ol>`).join(""):"<p>Sin indicaciones específicas.</p>"}
+  <h2>Indicaciones adicionales del profesional</h2>
+  <div class="linea"></div><div class="linea"></div><div class="linea"></div>
+  <p>Próximo control: <span class="linea" style="display:inline-block;width:40%"></span></p>
+  <div class="firma"><div>Nombre del profesional</div><div>Firma</div></div>`}
+  <p class="nota">Este informe fue preparado con un sistema de apoyo a la decisión clínica (prueba de concepto). Las indicaciones fueron revisadas por el profesional que firma, quien es responsable de ellas. El riesgo es una estimación estadística y no es un diagnóstico.</p>
+  <script>setTimeout(()=>print(),400)<\/script></body></html>`;
+  const w=window.open("","_blank"); w.document.write(html); w.document.close();
+}
+
+/* ---------- carga de la base Excel ---------- */
+let ARCHIVO=null;
+function elegirArchivo(f){ ARCHIVO=f; $("#nombre-archivo").textContent=f?`${f.name} (${(f.size/1e6).toFixed(1)} MB)`:""; $("#b-importar").disabled=!f||!SERVIDOR; }
+async function importarArchivo(){
+  const el=$("#res-carga"), modo=document.querySelector("input[name=modo]:checked").value;
+  if(modo==="reemplazar" && !confirm("Empezar de cero: se borrarán los pacientes cargados antes y quedarán solo los de este archivo. ¿Continuar?")) return;
+  $("#b-importar").disabled=true;
+  el.innerHTML=`<div class="sub" style="margin-top:12px"><span class="spinner"></span>Cargando y calculando el riesgo de cada EMP… (una base de 26.000 filas tarda alrededor de 30 segundos)</div>`;
+  try{
+    const res=await fetch("/api/importar?modo="+modo,{method:"POST",headers:{"X-Nombre":encodeURIComponent(ARCHIVO.name)},body:ARCHIVO}), r=await res.json();
+    if(!res.ok) throw new Error(r.error);
+    const c=r.categorias;
+    el.innerHTML=`<div class="ok">Listo: ${r.validas.toLocaleString("es-CL")} filas válidas de ${r.filas.toLocaleString("es-CL")} · ${r.pacientes.toLocaleString("es-CL")} pacientes · ${r.emp_nuevos.toLocaleString("es-CL")} EMP calculados${r.emp_repetidos?` (${r.emp_repetidos.toLocaleString("es-CL")} ya estaban en la base y se omitieron)`:""} · ${r.pacientes_con_varios_emp.toLocaleString("es-CL")} pacientes con 2 o más EMP (tienen curva de evolución).</div>
+     <h3 style="margin-bottom:0">Exámenes (EMP) por nivel de riesgo</h3>
+     <p class="sub" style="margin:2px 0 0">Se cuenta cada examen: una persona con varios EMP aparece una vez por cada examen. El Dashboard estadístico, en cambio, cuenta <b>personas</b> (solo su último EMP), por eso sus cifras son menores.</p>
+     <div class="kpis">${tarjetasSemaforo(c)}</div>
+     <div class="acciones"><button class="btn primario" onclick="irA('v-buscar');$('#q-id').focus()">Siguiente: buscar paciente →</button></div>
+     ${r.rechazadas?`<details style="margin-top:10px"><summary>${r.rechazadas} filas rechazadas (ver detalle)</summary><table><tr><th>Fila Excel</th><th>ID</th><th>Problema</th></tr>${r.errores.map(x=>`<tr><td class="num">${x.fila_excel}</td><td>${esc(x.id)}</td><td>${esc(x.problema)}</td></tr>`).join("")}</table></details>`:""}`;
+  }catch(err){ el.innerHTML=`<div class="aviso">No se pudo cargar: ${esc(err.message)}</div>`; }
+  $("#b-importar").disabled=false;
+}
+
+/* ---------- pacientes visualizados ---------- */
+function hoyISO(){ const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); }
+/* calendario de auditoría (últimos 3 meses) */
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+let CAL={mes:null, dias:{}, desde:null, hasta:null, sel:null};
+async function cargarCalendario(){
+  if(!SERVIDOR){ $("#cal").innerHTML=""; return; }
+  const r=await (await fetch("/api/visualizados/dias")).json();
+  CAL.dias=Object.fromEntries((r.dias||[]).map(x=>[x.fecha,x.pacientes]));
+  CAL.desde=r.desde||hoyISO(); CAL.hasta=r.hasta||hoyISO();
+  if(!CAL.sel) CAL.sel=CAL.hasta;
+  if(!CAL.mes) CAL.mes=CAL.sel.slice(0,7);
+  pintarCalendario(); verDia();
+}
+function moverMes(d){
+  const [a,m]=CAL.mes.split("-").map(Number), f=new Date(a,m-1+d,1);
+  const nuevo=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,"0")}`;
+  if(nuevo<CAL.desde.slice(0,7)||nuevo>CAL.hasta.slice(0,7)) return;
+  CAL.mes=nuevo; pintarCalendario();
+}
+function elegirDia(f){ CAL.sel=f; pintarCalendario(); verDia(); }
+function pintarCalendario(){
+  const [a,m]=CAL.mes.split("-").map(Number), primero=new Date(a,m-1,1), n=new Date(a,m,0).getDate();
+  const inicio=(primero.getDay()+6)%7, iso=d=>`${CAL.mes}-${String(d).padStart(2,"0")}`;
+  const puedeAtras=CAL.mes>CAL.desde.slice(0,7), puedeAdelante=CAL.mes<CAL.hasta.slice(0,7);
+  let h=`<div class="cal-cab"><button class="btn" ${puedeAtras?"":"disabled"} onclick="moverMes(-1)" aria-label="Mes anterior">‹</button>
+    <b>${MESES[m-1]} ${a}</b><button class="btn" ${puedeAdelante?"":"disabled"} onclick="moverMes(1)" aria-label="Mes siguiente">›</button></div>
+    <div class="cal-grid">${["L","M","M","J","V","S","D"].map(x=>`<span class="cal-sem">${x}</span>`).join("")}${"<span></span>".repeat(inicio)}`;
+  for(let d=1; d<=n; d++){
+    const f=iso(d), fuera=f<CAL.desde||f>CAL.hasta, c=CAL.dias[f];
+    h+=`<button class="cal-dia${c?" usado":""}${f===CAL.sel?" sel":""}${f===CAL.hasta?" hoy":""}" ${fuera?"disabled":""}
+      onclick="elegirDia('${f}')" title="${fechaCL(f)}${c?` · ${c} paciente${c>1?"s":""}`:fuera?" · fuera del período guardado":""}">${d}</button>`;
+  }
+  const total=Object.values(CAL.dias).length;
+  $("#cal").innerHTML=h+`</div><div class="sub" style="margin-top:6px">${total} día${total===1?"":"s"} con uso entre el ${fechaCL(CAL.desde)} y el ${fechaCL(CAL.hasta)}.</div>`;
+}
+async function verDia(){
+  const dia=CAL.sel||hoyISO(), el=$("#t-visitas");
+  $("#v-titulo").textContent="Día "+fechaCL(dia);
+  if(!SERVIDOR){ el.innerHTML=`<div class="vacio">Necesita el servidor (python app_cdss.py).</div>`; return; }
+  const l=await (await fetch("/api/visualizados?fecha="+dia)).json(); AUDIT={dia,l};
+  $("#v-resumen").textContent = l.length ? `${l.length} paciente${l.length>1?"s":""} visualizado${l.length>1?"s":""} el ${fechaCL(dia)} · ${l.filter(x=>x.reporte_impreso).length} con reporte impreso` : "";
+  $("#b-pdf-dia").disabled = !l.length;
+  el.innerHTML = l.length ? `<table><thead><tr><th>Hora</th><th>Paciente</th><th>Edad</th><th>Sexo</th><th>Establecimiento</th><th>Último EMP</th><th>Riesgo</th><th>Semáforo</th><th>N° EMP</th><th>Reporte</th></tr></thead><tbody>${
+    l.map(x=>`<tr class="click" onclick="irA('v-buscar');abrirPaciente('${esc(x.id_paciente)}')"><td>${esc(x.hora)}</td><td>${esc(x.id_paciente)}</td><td class="num">${x.edad_emp??"—"}</td><td>${esc(x.sexo)}</td><td>${esc(x.establecimiento||"—")}</td><td>${fechaCL(x.fecha_emp)}</td><td class="num">${x.riesgo_pct==null?"—":fmt(x.riesgo_pct)+" %"}</td><td><span class="badge ${x.categoria}" style="font-size:.72rem">${esc(x.categoria)}</span></td><td class="num">${x.n_emp}</td><td>${x.reporte_impreso?"🖨 Sí":"—"}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="vacio">No se visualizaron pacientes el ${fechaCL(dia)}. Cada ficha que abras en "Buscar paciente" queda registrada aquí.</div>`;
+}
+
+/* ---------- etiquetas del semáforo para el médico ---------- */
+function explicacion(cat){
+  const c=CFG.modelos.nucleo_social.cortes_semaforo, m=fmt(100*c.moderado_desde,0), a=fmt(100*c.alto_desde,0);
+  return {"Alto":`Probabilidad estimada de tener una ECNT de ${a} % o más. Priorizar control y confirmación diagnóstica.`,
+          "Moderado":`Probabilidad entre ${m} % y ${a} %. Reforzar hábitos y control en un plazo razonable.`,
+          "Leve":`Probabilidad menor a ${m} %. Mantener hábitos saludables y EMP según calendario.`,
+          "No calculable":"Falta un dato que el modelo necesita (p. ej. cintura, glicemia, presión o IMC). Completar en el próximo control."}[cat];
+}
+function tarjetasSemaforo(c){
+  const tot=Object.values(c).reduce((x,y)=>x+y,0)||1;
+  return ["Alto","Moderado","Leve","No calculable"].map(k=>`<div class="kpi ${k==="No calculable"?"NoCalc":k}"><span>${k}</span><b>${(c[k]||0).toLocaleString("es-CL")}</b> exámenes<small>${fmt(100*(c[k]||0)/tot)} % de los EMP calculados. ${explicacion(k)}</small></div>`).join("");
+}
+
+/* ---------- dashboard estadístico ---------- */
+const COLOR_CAT={"Alto":"var(--alto)","Moderado":"var(--mod)","Leve":"var(--leve)","No calculable":"var(--muted)"};
+const PALETA=["#1f6f8b","#e07b39","#3a9d5d","#8e5cb5","#c9a227","#d1495b","#5b8fd9","#8a6a4f","#4fb3a9","#7a7a7a"];
+let DASH=null, FACT_OCULTOS=new Set();
+const segValor=id=>$(id).dataset.valor;
+function segmentoDash(id, alCambiar){
+  $(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{ $(id).dataset.valor=b.dataset.v;
+    $(id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); alCambiar(); });
+}
+async function cargarDashboard(){
+  if(!SERVIDOR) return;
+  const q=new URLSearchParams({desde:$("#d-desde").value, hasta:$("#d-hasta").value, categoria:segValor("#d-cat"), sexo:segValor("#d-sexo"), establecimiento:$("#d-estab").value});
+  const res=await fetch("/api/dashboard?"+q), d=await res.json();
+  if(!res.ok){ $("#d-kpis").innerHTML=`<div class="aviso">${esc(d.error)}</div>`; return; }
+  const sel=$("#d-estab"), actual=sel.value;
+  sel.innerHTML=`<option value="">Todos</option>`+(d.establecimientos||[]).map(x=>`<option ${x===actual?"selected":""}>${esc(x)}</option>`).join("");
+  DASH=d; const k=d.kpis, cat=segValor("#d-cat"), n=x=>x.toLocaleString("es-CL");
+  const tot=k.niveles.reduce((a,x)=>a+x.pacientes,0);
+  $("#d-contador").innerHTML=`Mostrando <b>${n(k.pacientes)} personas</b> con estos filtros (de ${n(k.pacientes_total_rango)} con EMP en el período${d.rango_fechas.min?`; registros entre ${fechaCL(d.rango_fechas.min)} y ${fechaCL(d.rango_fechas.max)}`:""}).`;
+  $("#d-kpis").innerHTML=k.niveles.map(x=>`<div class="kpi ${x.categoria==="No calculable"?"NoCalc":x.categoria}" style="${cat&&cat!==x.categoria?"opacity:.45":""}"><span>${x.categoria}</span><b>${n(x.pacientes)}</b> personas<small>${tot?fmt(100*x.pacientes/tot)+" %":"—"} · ${explicacion(x.categoria)}</small></div>`).join("")+`
+   <div class="kpi"><span>Riesgo promedio</span><b>${k.riesgo_promedio==null?"—":fmt(k.riesgo_promedio)+" %"}</b><small>probabilidad estimada de tener una ECNT</small></div>
+   <div class="kpi"><span>Edad promedio</span><b>${k.edad_promedio==null?"—":fmt(k.edad_promedio)}</b> años<small>${k.pct_mujeres==null?"":fmt(k.pct_mujeres)+" % mujeres"}</small></div>`;
+  $("#g-torta").innerHTML=torta(d.torta);
+  pintarBarras();
+}
+function torta(datos){
+  const total=datos.reduce((s,x)=>s+x.pacientes,0); if(!total) return `<div class="vacio">Sin datos con estos filtros.</div>`;
+  const cx=110, cy=110, R=98, r=56; let ang=-Math.PI/2, svg=`<svg viewBox="0 0 230 230" role="img" aria-label="Personas por establecimiento" font-size="12">`;
+  datos.forEach((x,i)=>{ if(!x.pacientes) return; const a=x.pacientes/total*2*Math.PI, a2=ang+a, g=a>Math.PI?1:0;
+    const p=(rad,ra)=>`${cx+ra*Math.cos(rad)},${cy+ra*Math.sin(rad)}`;
+    svg+= a>=2*Math.PI-1e-9 ? `<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${PALETA[i%10]}" stroke-width="${R-r}"/>`
+      : `<path d="M${p(ang,R)} A${R},${R} 0 ${g} 1 ${p(a2,R)} L${p(a2,r)} A${r},${r} 0 ${g} 0 ${p(ang,r)} Z" fill="${PALETA[i%10]}" stroke="var(--panel)" stroke-width="1.5"><title>${esc(x.establecimiento)}: ${x.pacientes} personas (${fmt(100*x.pacientes/total)} %)</title></path>`;
+    ang=a2; });
+  svg+=`<text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="20" font-weight="700" fill="var(--fg)">${total.toLocaleString("es-CL")}</text><text x="${cx}" y="${cy+16}" text-anchor="middle" fill="var(--muted)">personas</text></svg>`;
+  return `<div style="max-width:240px;margin:0 auto">${svg}</div><table style="margin-top:8px">${datos.map((x,i)=>`<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${PALETA[i%10]};margin-right:6px"></i>${esc(x.establecimiento)}</td><td class="num">${x.pacientes.toLocaleString("es-CL")}</td><td class="num">${fmt(100*x.pacientes/total)} %</td></tr>`).join("")}</table>`;
+}
+function pintarBarras(){
+  const d=DASH; if(!d) return; const modo=segValor("#d-modo"), pct=modo==="pct";
+  $("#g-leyenda").innerHTML=d.factores.map((f,i)=>`<button aria-pressed="${!FACT_OCULTOS.has(f)}" onclick="FACT_OCULTOS.has('${f}')?FACT_OCULTOS.delete('${f}'):FACT_OCULTOS.add('${f}');pintarBarras()"><i style="background:${PALETA[i%10]}"></i>${esc(f)}</button>`).join("");
+  $("#d-nota-barras").innerHTML=pct?"Eje Y: % de las personas del tramo que tienen el factor (sobre quienes tienen esa medición registrada). Haga clic en la leyenda para mostrar u ocultar factores."
+    :"Eje Y: número de personas del tramo que tienen el factor. Haga clic en la leyenda para mostrar u ocultar factores.";
+  const vis=d.factores.map((f,i)=>({f,i})).filter(x=>!FACT_OCULTOS.has(x.f));
+  if(!vis.length||!d.tramos.some(t=>t.personas)){ $("#g-barras").innerHTML=`<div class="vacio">Sin datos para mostrar.</div>`; return; }
+  const val=(t,i)=>{ const x=t.factores[i]; return pct?(x.pct??0):x.personas; };
+  const max=Math.max(1,...d.tramos.flatMap(t=>vis.map(v=>val(t,v.i))));
+  const paso=pct?Math.max(5,Math.ceil(max/4/5)*5):(()=>{ const b=Math.pow(10,Math.floor(Math.log10(max/4))); return [1,2,2.5,5,10].map(m=>m*b).find(v=>v*4>=max); })();
+  const tope=pct?Math.min(100,paso*4):paso*4;
+  const W=720,H=340,L=58,R=10,T=26,B=52, gw=(W-L-R)/d.tramos.length, bw=Math.min(22,(gw-18)/vis.length);
+  const Y=v=>T+(1-v/tope)*(H-T-B);
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Factores alterados por tramo de edad" font-size="11">`;
+  for(let k=0;k<=4;k++){ const v=tope*k/4; svg+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" fill="var(--muted)">${pct?fmt(v,0)+" %":Math.round(v).toLocaleString("es-CL")}</text>`; }
+  d.tramos.forEach((t,g)=>{ const x0=L+g*gw+(gw-bw*vis.length)/2;
+    vis.forEach((v,j)=>{ const x=t.factores[v.i], y=Y(val(t,v.i));
+      svg+=`<rect x="${x0+j*bw+1}" y="${y}" width="${bw-2}" height="${Math.max(0,H-B-y)}" rx="2" fill="${PALETA[v.i%10]}"><title>${t.grupo} años · ${x.factor}: ${x.personas.toLocaleString("es-CL")} de ${x.medidos.toLocaleString("es-CL")} personas con el dato (${x.pct==null?"—":fmt(x.pct)+" %"})</title></rect>`; });
+    svg+=`<text x="${L+g*gw+gw/2}" y="${H-B+18}" text-anchor="middle" fill="var(--fg)" font-weight="600">${t.grupo} años</text>
+      <text x="${L+g*gw+gw/2}" y="${H-B+33}" text-anchor="middle" fill="var(--muted)">${t.personas.toLocaleString("es-CL")} personas${t.personas&&t.personas<20?" · grupo pequeño":""}</text>`; });
+  svg+=`<text x="${L-6}" y="${T-14}" text-anchor="end" fill="var(--muted)">${pct?"%":"personas"}</text></svg>`;
+  $("#g-barras").innerHTML=svg+(d.fuera_de_tramo?`<div class="sub">${d.fuera_de_tramo} persona${d.fuera_de_tramo===1?"":"s"} con edad fuera de 15–64 años no aparece${d.fuera_de_tramo===1?"":"n"} en el gráfico.</div>`:"");
+}
+
+/* ---------- auditoría en PDF ---------- */
+let AUDIT=null;
+function pdfAuditoria(){
+  const {dia,l}=AUDIT||{}; if(!l||!l.length) return;
+  const cuenta=k=>l.filter(x=>x.categoria===k).length, impresos=l.filter(x=>x.reporte_impreso).length;
+  const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Auditoría ${fechaCL(dia)}</title><style>
+   @page{size:A4 landscape;margin:12mm}body{font:11.5px/1.45 system-ui,"Segoe UI",Arial,sans-serif;color:#1a1a1a;margin:0 auto;padding:12px;max-width:1050px}
+   h1{font-size:17px;margin:0}.sub{color:#555}.res{display:flex;gap:10px;margin:12px 0}.res div{border:1px solid #ccc;border-radius:6px;padding:6px 10px}
+   .res b{display:block;font-size:16px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}
+   th{background:#f2f4f3}td.n{text-align:right}.Alto{color:#b8322a;font-weight:600}.Moderado{color:#a86a00;font-weight:600}.Leve{color:#1f8a5b;font-weight:600}
+   .firma{display:flex;gap:40px;margin-top:30px}.firma div{flex:1;border-top:1px solid #333;padding-top:4px;text-align:center}.acc{margin-bottom:8px}@media print{.acc{display:none}}
+  </style></head><body><div class="acc"><button onclick="print()">Imprimir / Guardar como PDF</button></div>
+  <h1>Auditoría de pacientes visualizados</h1><div class="sub">Sistema de Apoyo a la Decisión Clínica en Atención Primaria · Día: <b>${fechaCL(dia)}</b> · Generado: ${new Date().toLocaleString("es-CL")}</div>
+  <div class="res"><div>Pacientes vistos<b>${l.length}</b></div><div>Riesgo alto<b>${cuenta("Alto")}</b></div><div>Moderado<b>${cuenta("Moderado")}</b></div><div>Leve<b>${cuenta("Leve")}</b></div><div>No calculable<b>${cuenta("No calculable")}</b></div><div>Reportes impresos<b>${impresos}</b></div></div>
+  <table><tr><th>Hora</th><th>Paciente</th><th>Sexo</th><th>Edad</th><th>Establecimiento</th><th>Último EMP</th><th>Riesgo</th><th>Nivel</th><th>Reporte</th><th>Indicaciones</th></tr>${
+   l.map(x=>`<tr><td>${esc(x.hora)}</td><td>${esc(x.id_paciente)}</td><td>${esc(x.sexo)}</td><td class="n">${x.edad_emp??"—"}</td><td>${esc(x.establecimiento||"—")}</td><td>${fechaCL(x.fecha_emp)}</td><td class="n">${x.riesgo_pct==null?"—":fmt(x.riesgo_pct)+" %"}</td><td class="${x.categoria}">${esc(x.categoria)}</td><td>${x.reporte_impreso?"Sí":"No"}</td><td>${esc(x.indicaciones||"").split(" | ").join("<br>")}</td></tr>`).join("")}</table>
+  <div class="firma"><div>Responsable</div><div>Firma</div></div>
+  <script>setTimeout(()=>print(),400)<\/script></body></html>`;
+  const w=window.open("","_blank"); w.document.write(html); w.document.close();
+}
+
+/* ---------- inicio ---------- */
+async function iniciar(){
+  $("#logo-portada").src=document.querySelector("header .logo").src;
+  $("#b-inicio").onclick=()=>$("#portada").classList.add("oculta");
+  try { const r=await fetch("/api/config"); if (!r.ok) throw 0; CFG=await r.json(); SERVIDOR=true; }
+  catch(e){ CFG=CONFIG_EMBEBIDA; }
+  if (!CFG){ $("#estado").textContent="Sin configuración: abre con python app_cdss.py o usa cdss_demo.html"; return; }
+  $("#estado").textContent = SERVIDOR ? (CFG.bd?"Conectado a cdss_ecnt.db":"Servidor activo · aún no hay base: cárgala en la pestaña Cargar base Excel") : "Sin servidor: abre la aplicación con python app_cdss.py";
+  tablas();
+  cargarCalendario();
+  $("#b-pdf-dia").onclick=pdfAuditoria;
+  segmentoDash("#d-cat",cargarDashboard); segmentoDash("#d-sexo",cargarDashboard); segmentoDash("#d-modo",pintarBarras);
+  $("#d-desde").onchange=cargarDashboard; $("#d-hasta").onchange=cargarDashboard; $("#d-estab").onchange=cargarDashboard;
+  $("#b-dash-limpiar").onclick=()=>{ $("#d-desde").value=""; $("#d-hasta").value=""; $("#d-estab").value="";
+    ["#d-cat","#d-sexo"].forEach(id=>{ $(id).dataset.valor=""; $(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v==="")); });
+    FACT_OCULTOS.clear(); cargarDashboard(); };
+  $("#b-exportar").onclick=descargarExcel;
+  $("#q-id").addEventListener("input",()=>{ clearTimeout(T_SUG); T_SUG=setTimeout(sugerir,150); });
+  $("#q-id").addEventListener("keydown",navegarSug);
+  document.addEventListener("click",ev=>{ if(!ev.target.closest("#sug")&&ev.target.id!=="q-id") $("#sug").hidden=true; });
+  $("#archivo").onchange=ev=>elegirArchivo(ev.target.files[0]); $("#b-importar").onclick=importarArchivo;
+  const dz=$("#drop"); ["dragover","dragenter"].forEach(t=>dz.addEventListener(t,ev=>{ev.preventDefault();dz.classList.add("encima")}));
+  ["dragleave","drop"].forEach(t=>dz.addEventListener(t,()=>dz.classList.remove("encima")));
+  dz.addEventListener("drop",ev=>{ev.preventDefault(); elegirArchivo(ev.dataTransfer.files[0]);});
+  if(!SERVIDOR){ $("#b-exportar").style.display="none"; msgBuscar(`<div class="aviso">La aplicación necesita el servidor: ciérrala y ábrela con <b>python app_cdss.py</b>.</div>`); }
+  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected", x===b));
+    document.querySelectorAll(".vista").forEach(v=>v.classList.toggle("activa", v.id===b.dataset.vista));
+    if(b.dataset.vista==="v-visitas") cargarCalendario();
+    if(b.dataset.vista==="v-dash") cargarDashboard();
+  });
+}
+iniciar();
+</script>
+</body>
+</html>

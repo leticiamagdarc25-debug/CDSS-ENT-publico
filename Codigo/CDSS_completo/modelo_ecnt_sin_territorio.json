@@ -1,0 +1,125 @@
+{
+  "modelo": "Elastic Net ECNT Paine — sin_territorio",
+  "fecha_entrenamiento": "2026-10-25",
+  "datos": {
+    "n_train": 9766,
+    "n_test": 4186,
+    "prevalencia_train": 0.15441327053041162
+  },
+  "hiperparametros": {
+    "C": 0.02848035868435802,
+    "lambda": 35.11191734215131,
+    "l1_ratio": 0.2,
+    "balanceo": false,
+    "semilla": 2026
+  },
+  "metricas_test": {
+    "auc": 0.8159789809554213,
+    "auc_ic95": [
+      0.7995933869125497,
+      0.8344201097090747
+    ],
+    "auc_train": 0.8142574389724488,
+    "brier": 0.10478424439720832,
+    "pendiente_calibracion": 1.0437091352705505,
+    "auc_score_paine": 0.7582853546679897
+  },
+  "intercepto": -2.3184497766968044,
+  "cortes_semaforo": {
+    "moderado_desde": 0.1,
+    "alto_desde": 0.3
+  },
+  "numericas": {
+    "edad": {
+      "nombre": "Edad",
+      "media": 38.74759369240221,
+      "desv": 12.146921337436044,
+      "beta": 0.6636153790797987
+    },
+    "pas": {
+      "nombre": "PAS (mmHg)",
+      "media": 117.35992217898833,
+      "desv": 14.772532481138528,
+      "beta": 0.3813614334853121
+    },
+    "pad": {
+      "nombre": "PAD (mmHg)",
+      "media": 71.44224861765308,
+      "desv": 11.405583566659052,
+      "beta": 0.24664442260161082
+    },
+    "imc": {
+      "nombre": "IMC (kg/m²)",
+      "media": 28.53279238781705,
+      "desv": 5.231196506896623,
+      "beta": 0.28791514762887593
+    },
+    "cintura": {
+      "nombre": "Cintura (cm)",
+      "media": 95.41271759164448,
+      "desv": 12.640651570844046,
+      "beta": 0.14672852695489325
+    },
+    "glicemia": {
+      "nombre": "Glicemia (mg/dL)",
+      "media": 105.50757730903133,
+      "desv": 29.560053071458782,
+      "beta": 0.2273753827124213
+    }
+  },
+  "categoricas": {
+    "sexo": {
+      "nombre": "Sexo",
+      "referencia": "Hombre",
+      "betas": {
+        "Mujer": 0.3341829353242244
+      }
+    },
+    "escolaridad": {
+      "nombre": "Escolaridad",
+      "referencia": "Media o más",
+      "betas": {
+        "Básica completa": 0.032725008845694945,
+        "Básica incompleta o menos": 0.1194481245219162,
+        "Media incompleta": 0.057592218808188184,
+        "Sin dato": -0.12130279604733361
+      }
+    },
+    "ocupacion": {
+      "nombre": "Ocupación",
+      "referencia": "Remunerado dependiente",
+      "betas": {
+        "Dueña de casa": 0.108940449488783,
+        "Estudiante": 0.0,
+        "Otra": 0.0,
+        "Remunerado independiente": 0.0,
+        "Sin ocupación / cesante": -0.06684133769878497
+      }
+    },
+    "estado_civil": {
+      "nombre": "Estado civil",
+      "referencia": "Soltero(a)",
+      "betas": {
+        "Casado(a) / conviviente": 0.03951417566337437,
+        "Desconocido": -0.22974679800302247,
+        "Separado/divorciado/viudo": -0.004327208114091561
+      }
+    },
+    "prevision": {
+      "nombre": "Previsión",
+      "referencia": "Fonasa D / Isapre / otra",
+      "betas": {
+        "Fonasa A": 0.0,
+        "Fonasa B": 0.036152078696750786,
+        "Fonasa C": 0.007136927274346648
+      }
+    },
+    "nacionalidad": {
+      "nombre": "Nacionalidad",
+      "referencia": "Chilena",
+      "betas": {
+        "Extranjera": 0.0
+      }
+    }
+  }
+}

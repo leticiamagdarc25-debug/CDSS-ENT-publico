@@ -1,0 +1,79 @@
+{
+  "modelo": "Elastic Net ECNT Paine — nucleo",
+  "fecha_entrenamiento": "2026-10-25",
+  "datos": {
+    "n_train": 9766,
+    "n_test": 4186,
+    "prevalencia_train": 0.15441327053041162
+  },
+  "hiperparametros": {
+    "C": 0.1519911082952933,
+    "lambda": 6.5793322465756825,
+    "l1_ratio": 0.2,
+    "balanceo": false,
+    "semilla": 2026
+  },
+  "metricas_test": {
+    "auc": 0.811758401525418,
+    "auc_ic95": [
+      0.7947662768092492,
+      0.8286295749267686
+    ],
+    "auc_train": 0.8113897109980324,
+    "brier": 0.10572683393382916,
+    "pendiente_calibracion": 1.002408934893044,
+    "auc_score_paine": 0.7582853546679897
+  },
+  "intercepto": -2.3964465304212963,
+  "cortes_semaforo": {
+    "moderado_desde": 0.1,
+    "alto_desde": 0.3
+  },
+  "numericas": {
+    "edad": {
+      "nombre": "Edad",
+      "media": 38.74759369240221,
+      "desv": 12.146921337436044,
+      "beta": 0.708769377377477
+    },
+    "pas": {
+      "nombre": "PAS (mmHg)",
+      "media": 117.35992217898833,
+      "desv": 14.772532481138528,
+      "beta": 0.3898510783155424
+    },
+    "pad": {
+      "nombre": "PAD (mmHg)",
+      "media": 71.44224861765308,
+      "desv": 11.405583566659052,
+      "beta": 0.24788740683809052
+    },
+    "imc": {
+      "nombre": "IMC (kg/m²)",
+      "media": 28.53279238781705,
+      "desv": 5.231196506896623,
+      "beta": 0.29894425888100856
+    },
+    "cintura": {
+      "nombre": "Cintura (cm)",
+      "media": 95.41271759164448,
+      "desv": 12.640651570844046,
+      "beta": 0.1543585531420922
+    },
+    "glicemia": {
+      "nombre": "Glicemia (mg/dL)",
+      "media": 105.50757730903133,
+      "desv": 29.560053071458782,
+      "beta": 0.2307080215620017
+    }
+  },
+  "categoricas": {
+    "sexo": {
+      "nombre": "Sexo",
+      "referencia": "Hombre",
+      "betas": {
+        "Mujer": 0.45931283888403396
+      }
+    }
+  }
+}

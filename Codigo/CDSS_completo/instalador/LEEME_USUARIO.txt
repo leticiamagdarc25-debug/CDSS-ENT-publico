@@ -1,0 +1,26 @@
+﻿SISTEMA DE APOYO A LA DECISIÓN CLÍNICA EN ATENCIÓN PRIMARIA (CDSS APS) — versión 1.0
+Prueba de concepto · Proyecto de Titulación, Leticia Rivera C. · Ingeniería Civil Biomédica, Universidad de Valparaíso
+
+CÓMO SE USA
+1. Abra "CDSS APS" desde el escritorio o desde el menú Inicio.
+2. Se abre una ventana negra (el motor del programa) y el navegador con el sistema.
+   NO cierre la ventana negra mientras usa el programa; para salir, ciérrela.
+3. Presione "Inicio" y, en "Cargar base de datos", suba el Excel del EMP.
+4. Busque pacientes por su ID, revise el dashboard estadístico y genere los reportes.
+
+DÓNDE QUEDAN LOS DATOS
+- La base de datos se guarda solo en este computador, en:
+  %LOCALAPPDATA%\CDSS_APS\cdss_ecnt.db
+- El programa no envía datos por internet y funciona sin conexión.
+- Al desinstalar, la base NO se borra. Para borrarla, elimine esa carpeta.
+- La plantilla para cargar datos de otros establecimientos está en la carpeta del programa
+  (plantilla_carga_EMP.xlsx).
+
+REQUISITOS
+- Windows 10 u 11 de 64 bits. No necesita instalar Python ni otros programas.
+- Si Windows muestra "Windows protegió su PC", presione "Más información" y luego "Ejecutar de todas formas"
+  (aparece porque el instalador no tiene firma digital comercial).
+
+ADVERTENCIA
+El nivel de riesgo es una estimación estadística, no un diagnóstico. Las indicaciones se construyeron desde
+normativa MINSAL y evidencia publicada, sin validación clínica formal: la decisión es del profesional.

@@ -1,0 +1,9 @@
+tipo;nombre;que_incluye;ejemplo;responsable_sugerido;orden
+derivación;Alerta y derivación;Valores en rango diagnóstico que requieren confirmación o ingreso a programa;Confirmar HTA con perfil de presión arterial;Médico;1
+control;Control y seguimiento;Plazo del próximo control según el riesgo o la patología conocida;Control antes de 3 meses;Enfermera / médico;2
+alimentaria;Alimentación;Cambios en la dieta según el factor alterado;Reducir sal a menos de 5 g al día;Nutricionista / enfermera;3
+actividad física;Actividad física;Metas de movimiento adaptadas a la condición;150 minutos de actividad física a la semana;Kinesiólogo / profesor de educación física;4
+hábitos;Tabaco y alcohol;Consejería breve para dejar de fumar o reducir el consumo de alcohol;Consejería breve 5A para dejar de fumar;Equipo de cabecera;5
+salud mental;Salud mental;Tamizaje y apoyo ante síntomas de ánimo;Aplicar PHQ-9 y ofrecer apoyo psicosocial;Psicólogo / equipo de salud mental;6
+educación;Educación en salud;Forma de entregar la información según escolaridad, cultura o idioma;Material simple y visual;Equipo de cabecera;7
+psicosocial;Apoyo social y comunitario;Derivación a redes, beneficios y actividades del territorio;Talleres comunitarios de vida sana;Trabajador social / promoción de salud;8
